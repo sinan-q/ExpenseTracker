@@ -13,6 +13,7 @@
 3. **Parsing**: The app uses predefined Regex patterns to identify if it's a debit/payment message, and extracts:
    - Amount
    - Merchant Name / Recipient
+   - Account Number (optional)
    - Date and Time
 4. **Location Tagging**: The app attempts to fetch the device's current location (or last known location) in the background to tag where the transaction occurred.
 5. **Storage**: The parsed data and location are saved to the local Room database.
@@ -21,7 +22,7 @@
 ### 2.2 Transaction Review & Enrichment
 1. **Trigger**: User taps the new expense notification or opens the app.
 2. **Action**: The app opens the Transaction Details / Edit screen.
-3. **Review**: The user can see the parsed amount, merchant, and location map/address.
+3. **Review**: The user can see the parsed amount, merchant, account number, and location map/address.
 4. **Enrichment**: 
    - **Notes**: User can add simple text notes (e.g., "Dinner with Alex and Sam, split 3 ways").
    - **Photos**: User can capture a photo of the physical bill or pick from the gallery. The image is saved to the app's internal storage for persistency.

@@ -29,6 +29,7 @@ data class TransactionEntity(
     // Extracted from SMS
     val amount: Double,
     val merchantName: String,
+    val accountNumber: String? = null,
     val timestamp: Long, // Epoch millis
     val rawSmsBody: String, // Kept for debugging/re-parsing later if needed
     

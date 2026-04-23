@@ -1,0 +1,45 @@
+package com.sinxn.expensetracker.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import com.sinxn.expensetracker.core.model.TransactionEntity
+import com.sinxn.expensetracker.core.model.TransactionImageEntity
+import com.sinxn.expensetracker.core.model.TransactionWithImages
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TransactionDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTransaction(transaction: TransactionEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTransactionImage(image: TransactionImageEntity)
+
+    @Update
+    suspend fun updateTransaction(transaction: TransactionEntity)
+
+    @Delete
+    suspend fun deleteTransaction(transaction: TransactionEntity)
+
+    @Transaction
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    fun getTransactionById(id: Long): Flow<TransactionWithImages>
+
+    @Query("SELECT * FROM transactions ORDER BY timestamp DESC")
+    fun getAllTransactions(): Flow<List<TransactionEntity>>
+
+    @Query("SELECT * FROM transactions WHERE timestamp BETWEEN :start AND :end ORDER BY timestamp DESC")
+    fun getTransactionsByDateRange(start: Long, end: Long): Flow<List<TransactionEntity>>
+
+    @Query("DELETE FROM transaction_images WHERE transactionId = :transactionId")
+    suspend fun deleteTransactionImages(transactionId: Long)
+
+    @Query("SELECT * FROM transaction_images WHERE transactionId = :transactionId")
+    suspend fun getImagesForTransaction(transactionId: Long): List<TransactionImageEntity>
+}

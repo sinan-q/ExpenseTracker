@@ -39,6 +39,7 @@ NavHost
 - **Core Info Section** (Read-Only or Editable):
   - Amount (Large Text)
   - Merchant Name
+  - Account Number (if available)
   - Date and Time
 - **Location Section**:
   - A simple text view showing the address or coordinates.
@@ -58,7 +59,7 @@ NavHost
 - **Add/Edit Template Dialog or Screen**:
   - Text field for Bank/Service Name.
   - Text field for Regex Pattern.
-  - Text field for testing (paste an SMS here, and the UI highlights if the pattern successfully extracts the amount and merchant).
+  - Text field for testing (paste an SMS here, and the UI highlights if the pattern successfully extracts the amount, merchant, and account).
 - **Restore Defaults Button**: Restores the pre-packaged regex patterns if the user breaks them.
 
 ## 3. Notification Interaction

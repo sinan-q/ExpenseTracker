@@ -1,0 +1,59 @@
+package com.sinxn.expensetracker.core.repository
+
+import com.sinxn.expensetracker.core.database.dao.TransactionDao
+import com.sinxn.expensetracker.core.model.TransactionEntity
+import com.sinxn.expensetracker.core.model.TransactionImageEntity
+import com.sinxn.expensetracker.core.model.TransactionWithImages
+import com.sinxn.expensetracker.core.util.ImageStorageManager
+import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class TransactionRepository @Inject constructor(
+    private val transactionDao: TransactionDao,
+    private val imageStorageManager: ImageStorageManager
+) {
+
+    suspend fun insertTransaction(transaction: TransactionEntity): Long {
+        return transactionDao.insertTransaction(transaction)
+    }
+
+    suspend fun updateTransaction(transaction: TransactionEntity) {
+        transactionDao.updateTransaction(transaction)
+    }
+
+    /**
+     * Deletes a transaction and its associated image files from disk.
+     * Room cascade will handle deleting TransactionImageEntity rows.
+     */
+    suspend fun deleteTransaction(transaction: TransactionEntity) {
+        // First, delete physical image files
+        val images = transactionDao.getImagesForTransaction(transaction.id)
+        images.forEach { image ->
+            imageStorageManager.deleteImage(image.imagePath)
+        }
+        transactionDao.deleteTransaction(transaction)
+    }
+
+    fun getTransactionById(id: Long): Flow<TransactionWithImages> {
+        return transactionDao.getTransactionById(id)
+    }
+
+    fun getAllTransactions(): Flow<List<TransactionEntity>> {
+        return transactionDao.getAllTransactions()
+    }
+
+    fun getTransactionsByDateRange(start: Long, end: Long): Flow<List<TransactionEntity>> {
+        return transactionDao.getTransactionsByDateRange(start, end)
+    }
+
+    suspend fun addImageToTransaction(transactionId: Long, imagePath: String, timestamp: Long) {
+        val image = TransactionImageEntity(
+            transactionId = transactionId,
+            imagePath = imagePath,
+            addedTimestamp = timestamp
+        )
+        transactionDao.insertTransactionImage(image)
+    }
+}
