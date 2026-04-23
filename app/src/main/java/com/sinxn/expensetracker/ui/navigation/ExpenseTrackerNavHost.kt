@@ -8,6 +8,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.sinxn.expensetracker.feature.dashboard.DashboardScreen
+import com.sinxn.expensetracker.feature.onboarding.PermissionsScreen
+import com.sinxn.expensetracker.feature.onboarding.WelcomeScreen
 import com.sinxn.expensetracker.feature.settings.SettingsScreen
 import com.sinxn.expensetracker.feature.transactiondetail.TransactionDetailScreen
 
@@ -22,6 +24,26 @@ fun ExpenseTrackerNavHost(
         startDestination = startDestination,
         modifier = modifier
     ) {
+        composable(route = Screen.Welcome.route) {
+            WelcomeScreen(
+                onNavigateNext = {
+                    navController.navigate(Screen.Permissions.route) {
+                        popUpTo(Screen.Welcome.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.Permissions.route) {
+            PermissionsScreen(
+                onPermissionsGrantedOrSkipped = {
+                    navController.navigate(Screen.Dashboard.route) {
+                        popUpTo(Screen.Permissions.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable(route = Screen.Dashboard.route) {
             DashboardScreen(
                 onNavigateToSettings = {

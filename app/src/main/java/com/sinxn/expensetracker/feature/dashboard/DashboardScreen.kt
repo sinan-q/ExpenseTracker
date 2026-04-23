@@ -15,12 +15,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
 import com.sinxn.expensetracker.core.model.TransactionEntity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.platform.LocalLocale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 fun DashboardScreen(
     onNavigateToSettings: () -> Unit,
@@ -29,6 +32,12 @@ fun DashboardScreen(
 ) {
     val transactions by viewModel.transactions.collectAsStateWithLifecycle()
     val currentMonthTotal by viewModel.currentMonthTotal.collectAsStateWithLifecycle()
+
+    // Permission check for banner
+    val smsPermissionState = com.google.accompanist.permissions.rememberPermissionState(
+        android.Manifest.permission.RECEIVE_SMS
+    )
+    val isPermissionMissing = !smsPermissionState.status.isGranted
 
     Scaffold(
         topBar = {
@@ -47,6 +56,33 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            if (isPermissionMissing) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "SMS Permission is missing. New expenses will not be automatically tracked.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { smsPermissionState.launchPermissionRequest() }) {
+                            Text("Grant", color = MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                    }
+                }
+            }
+
             SummaryCard(total = currentMonthTotal)
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -93,7 +129,7 @@ fun SummaryCard(total: Double) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "₹${String.format(Locale.getDefault(), "%.2f", total)}",
+                text = "₹${String.format(LocalLocale.current.platformLocale, "%.2f", total)}",
                 style = MaterialTheme.typography.displayMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -107,7 +143,7 @@ fun TransactionItem(
     transaction: TransactionEntity,
     onClick: () -> Unit
 ) {
-    val dateFormat = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault())
+    val dateFormat = SimpleDateFormat("MMM dd, yyyy HH:mm", LocalLocale.current.platformLocale)
     val dateString = dateFormat.format(Date(transaction.timestamp))
 
     ListItem(
@@ -115,7 +151,7 @@ fun TransactionItem(
         supportingContent = { Text(dateString) },
         trailingContent = {
             Text(
-                text = "-₹${String.format(Locale.getDefault(), "%.2f", transaction.amount)}",
+                text = "-₹${String.format(LocalLocale.current.platformLocale, "%.2f", transaction.amount)}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error
             )
