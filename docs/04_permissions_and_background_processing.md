@@ -6,6 +6,16 @@
 - `<uses-permission android:name="android.permission.RECEIVE_SMS" />`
   - **Purpose**: Required to trigger the `BroadcastReceiver` when a new SMS arrives.
   - **Note**: This is a restricted permission on Google Play. Since this is an open-source/personal app, this restriction does not apply. The user will be prompted to grant this permission at runtime.
+- `<uses-permission android:name="android.permission.READ_SMS" />`
+  - **Purpose**: Required to scan the device's SMS inbox for historical transaction data during the onboarding flow.
+  - **Note**: This permission is requested alongside `RECEIVE_SMS` during the onboarding Permissions screen.
+
+### Runtime Permission Handling
+All dangerous permissions are requested during the app's onboarding flow using the **Accompanist Permissions** library. The flow is:
+1. **Welcome Screen** → introduces the app.
+2. **Permissions Screen** → explains why each permission is needed and requests them via a single multi-permission dialog.
+3. If the user **skips** permissions, they can proceed to the Dashboard, but a persistent warning banner is shown indicating that SMS tracking is disabled.
+4. The app checks for `RECEIVE_SMS` permission on every launch in `MainActivity`. If missing, the user is redirected to the onboarding flow.
 
 ### Location Permissions
 - `<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />`

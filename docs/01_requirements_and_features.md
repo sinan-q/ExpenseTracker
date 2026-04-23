@@ -38,15 +38,27 @@
 - **History List**: A chronologically ordered list of all transactions.
 - **Filtering**: Ability to filter or search transactions by notes, merchant, or date.
 
+### 2.5 Historical SMS Import (First Launch)
+1. **Trigger**: During the onboarding flow, after permissions are granted.
+2. **Selection**: User selects how many months of SMS history to scan (1–12 months via a slider).
+3. **Action**: The app queries the device's SMS inbox (`content://sms/inbox`) using `ContentResolver`.
+4. **Parsing**: Each message is tested against active Regex templates to identify bank/UPI transactions.
+5. **Storage**: Matched transactions are batch-inserted into the Room database (marked as `isReviewed = true`).
+6. **Progress**: A progress indicator shows the scan status (messages scanned / total, expenses found).
+7. **Result**: A summary screen shows how many expenses were imported before navigating to the Dashboard.
+8. **Note**: This import only runs during the initial onboarding flow. It is not available as a recurring feature.
+
 ## 3. Scope and Limitations
 
 ### In-Scope
 - SMS reading via `BroadcastReceiver`.
+- Historical SMS inbox scanning via `ContentResolver` (first launch only).
 - Database-backed Regex templates (Hybrid approach: default templates shipped with the app + user-configurable UI).
 - Background location fetching (utilizing `ACCESS_BACKGROUND_LOCATION`).
 - Local SQLite database (Room) for data persistence.
 - Internal storage management for attached images.
 - Simple text notes for transaction details.
+- Onboarding flow with Welcome, Permissions, and Historical Import screens.
 
 ### Out-of-Scope (Future Enhancements)
 - Cloud backup or syncing.
@@ -56,9 +68,10 @@
 
 ## 4. Hardware & OS Requirements
 - **Target OS**: Android 14 (API 34)
-- **Minimum OS**: Android 8.0 (API 26) - *Subject to change based on dependency requirements.*
+- **Minimum OS**: Android 12.0 (API 31)
 - **Permissions**:
   - `RECEIVE_SMS`
+  - `READ_SMS` (for historical inbox import)
   - `ACCESS_COARSE_LOCATION`
   - `ACCESS_FINE_LOCATION`
   - `ACCESS_BACKGROUND_LOCATION`

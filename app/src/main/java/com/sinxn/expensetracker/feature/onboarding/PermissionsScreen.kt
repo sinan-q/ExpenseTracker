@@ -22,6 +22,7 @@ fun PermissionsScreen(
 ) {
     val permissionsToRequest = mutableListOf(
         Manifest.permission.RECEIVE_SMS,
+        Manifest.permission.READ_SMS,
         Manifest.permission.ACCESS_COARSE_LOCATION,
         Manifest.permission.ACCESS_FINE_LOCATION
     )

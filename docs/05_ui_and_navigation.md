@@ -5,29 +5,70 @@ The app will use Jetpack Compose Navigation with a single-activity architecture 
 
 ```text
 NavHost
-├── DashboardScreen (Start Destination)
-├── TransactionDetailScreen (Destination: "transaction/{id}")
+├── Onboarding Flow (shown on first launch / missing permissions)
+│   ├── WelcomeScreen
+│   ├── PermissionsScreen
+│   └── SyncScreen (Historical SMS Import)
+├── DashboardScreen (Start Destination after onboarding)
+├── TransactionDetailScreen (Destination: "transaction_detail/{transactionId}")
 └── SettingsScreen (Regex Templates Management)
 ```
 
+**Start Destination Logic** (in `MainActivity`):
+- If `RECEIVE_SMS` permission is **not** granted → `WelcomeScreen`
+- If an intent contains a `transactionId` extra → `TransactionDetailScreen` (deep link from notification)
+- Otherwise → `DashboardScreen`
+
 ## 2. Screens Breakdown
 
-### 2.1 Dashboard Screen
+### 2.1 Welcome Screen (Onboarding)
+**Purpose**: Introduce the app's core value proposition on first launch.
+
+**UI Components**:
+- App title and tagline ("Your private, offline-first expense manager").
+- "Get Started" button → navigates to `PermissionsScreen`.
+
+### 2.2 Permissions Screen (Onboarding)
+**Purpose**: Explain and request all required runtime permissions.
+
+**Permissions Requested**:
+- `RECEIVE_SMS`, `READ_SMS`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `POST_NOTIFICATIONS` (Android 13+).
+
+**UI Components**:
+- Explanation cards for each permission category (SMS, Location, Notifications).
+- "Grant Permissions" button → launches the system permission dialog.
+- "Skip for now" text button → proceeds to `SyncScreen` without permissions.
+
+### 2.3 Sync Screen (Onboarding — Historical Import)
+**Purpose**: Allow the user to import past expenses from their SMS inbox during the onboarding flow.
+
+**UI Components**:
+- **Selection State**:
+  - Title: "Import History".
+  - Month slider (1–12 months) to choose how far back to scan.
+  - "Scan Inbox" button → starts the import.
+  - "Skip" text button → proceeds directly to Dashboard.
+- **Scanning State**:
+  - `LinearProgressIndicator` showing progress (messages scanned / total).
+  - Live count of matched expenses.
+- **Complete State**:
+  - Summary showing the number of expenses imported and messages scanned.
+  - "Continue to Dashboard" button.
+
+### 2.4 Dashboard Screen
 **Purpose**: The main hub of the application where users can see an overview of their spending and a history of all tracked transactions.
 
 **UI Components**:
+- **Permission Warning Banner**: If `RECEIVE_SMS` is not granted, a persistent `errorContainer` card is shown at the top with a "Grant" button.
 - **Top App Bar**: Title "Expense Tracker", settings icon.
 - **Summary Card**: Shows total expenses for the current month.
-- **Transaction List**: A lazy column (RecyclerView equivalent) displaying transaction items.
+- **Transaction List**: A lazy column displaying transaction items.
   - **List Item**: 
-    - Icon (Bank or Shop)
     - Merchant Name
     - Date and Time
     - Amount (e.g., "-₹1,200")
-    - A small indicator if the transaction has unread/unedited status, or if it has attached photos/notes.
-- **Floating Action Button (FAB)**: Allows manual entry of a transaction (optional feature for later).
 
-### 2.2 Transaction Detail / Edit Screen
+### 2.5 Transaction Detail / Edit Screen
 **Purpose**: To view the full details of a parsed transaction, add splitting notes, and attach receipt photos.
 
 **Entry Points**:
@@ -36,36 +77,31 @@ NavHost
 
 **UI Components**:
 - **Top App Bar**: Back button, Title "Transaction Details", Delete Icon.
-- **Core Info Section** (Read-Only or Editable):
-  - Amount (Large Text)
+- **Core Info Section**:
+  - Amount (Large Text, primary color)
   - Merchant Name
   - Account Number (if available)
   - Date and Time
-- **Location Section**:
-  - A simple text view showing the address or coordinates.
-  - (Optional) A mini map view or an icon that opens Google Maps.
-- **Enrichment Section**:
-  - **Notes Text Field**: A multi-line text field for adding details like "Dinner with Alex and Sam, split 3 ways".
-  - **Photo Gallery**: A horizontal scrolling row of thumbnail images showing attached receipts.
-  - **Add Photo Button**: Opens a bottom sheet or directly launches the Camera/Gallery intent.
-- **Save Button**: Commits the notes and photo attachments to the database.
+- **Notes Section**:
+  - **Notes Text Field**: A multi-line `OutlinedTextField` for adding details.
+  - **Save Notes Button**: Commits the notes to the database.
+- **Receipts Section** (Placeholder):
+  - A horizontal `LazyRow` of image placeholders.
+  - **Add Photo Button**: Placeholder for future Camera/Gallery integration.
 
-### 2.3 Settings / Regex Management Screen
-**Purpose**: To allow users to view default SMS parsing rules, add new ones, and test them.
+### 2.6 Settings / Regex Management Screen
+**Purpose**: To allow users to view default SMS parsing rules and toggle them.
 
 **UI Components**:
 - **Top App Bar**: Back button, Title "Settings".
-- **Template List**: A list of currently saved Regex templates with a toggle (Active/Inactive).
-- **Add/Edit Template Dialog or Screen**:
-  - Text field for Bank/Service Name.
-  - Text field for Regex Pattern.
-  - Text field for testing (paste an SMS here, and the UI highlights if the pattern successfully extracts the amount, merchant, and account).
-- **Restore Defaults Button**: Restores the pre-packaged regex patterns if the user breaks them.
+- **Template List**: A list of currently saved Regex templates displayed as `Card` items.
+  - Each card shows the bank name, a toggle switch (Active/Inactive), and the regex pattern in a monospace font.
 
 ## 3. Notification Interaction
 
 When the `SmsReceiver` successfully parses an SMS, it fires a Notification:
 - **Title**: "New Expense Recorded"
 - **Body**: "₹1,200 paid to Starbucks"
-- **Action / Intent**: A `PendingIntent` attached to the notification. When tapped, it launches `MainActivity` and passes deep link arguments or Intent extras (e.g., `transactionId`).
-- `MainActivity` intercepts this intent inside `onCreate` or `onNewIntent`, reads the ID, and immediately navigates the `NavHost` to the `TransactionDetailScreen` for that specific ID.
+- **Action / Intent**: A `PendingIntent` attached to the notification. When tapped, it launches `MainActivity` and passes `transactionId` as an Intent extra.
+- `MainActivity` intercepts this intent inside `onCreate`, reads the ID, and sets the `startDestination` to `TransactionDetailScreen` for that specific ID.
+

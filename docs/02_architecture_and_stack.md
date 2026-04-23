@@ -10,6 +10,7 @@ The application will utilize modern Android development practices, ensuring long
 - **Local Database**: Room
 - **Asynchronous Programming**: Kotlin Coroutines and Flow
 - **Navigation**: Jetpack Compose Navigation
+- **Permissions UI**: Accompanist Permissions
 
 ## 2. Project Structure
 To keep the codebase scalable and maintainable, the project will follow a feature-based structure similar to the established `MyMoney` app template.
@@ -25,12 +26,15 @@ com.example.expensetracker
 │   └── util/              # Helper functions (Regex parsing, Date formatting).
 │
 ├── feature/               # Self-contained feature modules.
-│   ├── sms/               # SMS Receiver, Regex matching logic.
-│   ├── transaction/       # Adding, editing, deleting transactions.
+│   ├── sms/               # SMS Receiver, Regex matching logic, SmsImporter.
+│   ├── onboarding/        # Welcome, Permissions, and Historical Import screens.
 │   ├── dashboard/         # Home screen, transaction history list.
+│   ├── transactiondetail/ # Transaction detail/edit screen.
+│   ├── settings/          # Regex template management.
 │   └── location/          # Location tracking services.
 │
 └── ui/                    # Shared UI components and design system.
+    ├── navigation/        # Screen routes and NavHost.
     ├── theme/             # Colors, Typography, Shapes.
     └── components/        # Reusable Compose components (Buttons, Cards).
 ```
@@ -51,9 +55,17 @@ com.example.expensetracker
 - Handles saving new transactions from the SMS receiver.
 - Provides a `Flow<List<Transaction>>` to the UI for real-time updates when a new SMS is processed.
 
-### 3.4 ViewModels
+### 3.4 `SmsImporter`
+- Scans the device's SMS inbox using `ContentResolver` against active Regex templates.
+- Batch-inserts matched transactions into the Room database.
+- Reports progress via a callback for UI updates.
+- Only used during the initial onboarding flow.
+
+### 3.5 ViewModels
 - `DashboardViewModel`: Observes the `Flow` of transactions, calculates totals, and exposes UI state to the Dashboard screen.
-- `TransactionEditViewModel`: Manages the state of the "Add Notes/Photos" screen.
+- `TransactionDetailViewModel`: Manages the state of the "Add Notes/Photos" screen.
+- `SettingsViewModel`: Manages the list of Regex templates with toggle state.
+- `SyncViewModel`: Manages the historical SMS import process and progress state.
 
 ## 4. UI State Management
 The UI will reactively observe data changes using Kotlin `StateFlow`.

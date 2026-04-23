@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.sinxn.expensetracker.feature.dashboard.DashboardScreen
 import com.sinxn.expensetracker.feature.onboarding.PermissionsScreen
+import com.sinxn.expensetracker.feature.onboarding.SyncScreen
 import com.sinxn.expensetracker.feature.onboarding.WelcomeScreen
 import com.sinxn.expensetracker.feature.settings.SettingsScreen
 import com.sinxn.expensetracker.feature.transactiondetail.TransactionDetailScreen
@@ -37,8 +38,18 @@ fun ExpenseTrackerNavHost(
         composable(route = Screen.Permissions.route) {
             PermissionsScreen(
                 onPermissionsGrantedOrSkipped = {
-                    navController.navigate(Screen.Dashboard.route) {
+                    navController.navigate(Screen.Sync.route) {
                         popUpTo(Screen.Permissions.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.Sync.route) {
+            SyncScreen(
+                onNavigateToDashboard = {
+                    navController.navigate(Screen.Dashboard.route) {
+                        popUpTo(Screen.Sync.route) { inclusive = true }
                     }
                 }
             )
