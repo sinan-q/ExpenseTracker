@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +22,7 @@ import com.sinxn.expensetracker.ui.components.AddTemplateDialog
 @Composable
 fun TemplateSetupScreen(
     onNavigateNext: () -> Unit,
+    onNavigateBack: () -> Unit,
     viewModel: TemplateSetupViewModel = hiltViewModel()
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
@@ -39,7 +41,12 @@ fun TemplateSetupScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Select Banks") }
+                title = { Text("Select Banks") },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                }
             )
         },
         floatingActionButton = {

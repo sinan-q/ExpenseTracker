@@ -39,9 +39,7 @@ fun ExpenseTrackerNavHost(
         composable(route = Screen.Permissions.route) {
             PermissionsScreen(
                 onPermissionsGrantedOrSkipped = {
-                    navController.navigate(Screen.TemplateSetup.route) {
-                        popUpTo(Screen.Permissions.route) { inclusive = true }
-                    }
+                    navController.navigate(Screen.TemplateSetup.route)
                 }
             )
         }
@@ -49,9 +47,10 @@ fun ExpenseTrackerNavHost(
         composable(route = Screen.TemplateSetup.route) {
             TemplateSetupScreen(
                 onNavigateNext = {
-                    navController.navigate(Screen.Sync.route) {
-                        popUpTo(Screen.TemplateSetup.route) { inclusive = true }
-                    }
+                    navController.navigate(Screen.Sync.route)
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
                 }
             )
         }
@@ -62,6 +61,9 @@ fun ExpenseTrackerNavHost(
                     navController.navigate(Screen.Dashboard.route) {
                         popUpTo(Screen.Sync.route) { inclusive = true }
                     }
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
                 }
             )
         }
