@@ -29,9 +29,12 @@
 5. **Save**: The transaction record is updated.
 
 ### 2.3 Regex Template Management (Hybrid Approach)
-1. **Trigger**: User opens settings or app is launched for the first time.
+1. **Trigger**: During onboarding (Template Setup screen) or from the Settings screen at any time.
 2. **Pre-population**: On first install, the app populates the database with default regex templates for popular banks and UPI services.
-3. **Customization**: The user can view active templates, add new ones for unsupported banks, or test regex strings against SMS messages directly within the app.
+3. **Customization**: The user can:
+   - Toggle templates on/off to control which banks are actively tracked.
+   - Add new custom templates for unsupported banks via a dialog (bank name + regex pattern).
+   - Delete templates they no longer need.
 
 ### 2.4 Dashboard and History
 - **Dashboard**: A simple overview of recent expenses and total spent (e.g., this month).
@@ -39,14 +42,15 @@
 - **Filtering**: Ability to filter or search transactions by notes, merchant, or date.
 
 ### 2.5 Historical SMS Import (First Launch)
-1. **Trigger**: During the onboarding flow, after permissions are granted.
-2. **Selection**: User selects how many months of SMS history to scan (1–12 months via a slider).
-3. **Action**: The app queries the device's SMS inbox (`content://sms/inbox`) using `ContentResolver`.
-4. **Parsing**: Each message is tested against active Regex templates to identify bank/UPI transactions.
-5. **Storage**: Matched transactions are batch-inserted into the Room database (marked as `isReviewed = true`).
-6. **Progress**: A progress indicator shows the scan status (messages scanned / total, expenses found).
-7. **Result**: A summary screen shows how many expenses were imported before navigating to the Dashboard.
-8. **Note**: This import only runs during the initial onboarding flow. It is not available as a recurring feature.
+1. **Trigger**: During the onboarding flow, after permissions and template setup are completed.
+2. **Template Setup**: Before scanning, the user is shown a Template Setup screen where they can review which banks/services to track, toggle them, or add custom ones.
+3. **Selection**: User selects how many months of SMS history to scan (1–12 months via a slider).
+4. **Action**: The app queries the device's SMS inbox (`content://sms/inbox`) using `ContentResolver`.
+5. **Parsing**: Each message is tested against active Regex templates to identify bank/UPI transactions.
+6. **Storage**: Matched transactions are batch-inserted into the Room database (marked as `isReviewed = true`).
+7. **Progress**: A progress indicator shows the scan status (messages scanned / total, expenses found).
+8. **Result**: A summary screen shows how many expenses were imported before navigating to the Dashboard.
+9. **Note**: This import only runs during the initial onboarding flow. It is not available as a recurring feature.
 
 ## 3. Scope and Limitations
 
@@ -58,7 +62,7 @@
 - Local SQLite database (Room) for data persistence.
 - Internal storage management for attached images.
 - Simple text notes for transaction details.
-- Onboarding flow with Welcome, Permissions, and Historical Import screens.
+- Onboarding flow with Welcome, Permissions, Template Setup, and Historical Import screens.
 
 ### Out-of-Scope (Future Enhancements)
 - Cloud backup or syncing.

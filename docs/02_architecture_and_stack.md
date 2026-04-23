@@ -64,7 +64,8 @@ com.example.expensetracker
 ### 3.5 ViewModels
 - `DashboardViewModel`: Observes the `Flow` of transactions, calculates totals, and exposes UI state to the Dashboard screen.
 - `TransactionDetailViewModel`: Manages the state of the "Add Notes/Photos" screen.
-- `SettingsViewModel`: Manages the list of Regex templates with toggle state.
+- `TemplateSetupViewModel`: Manages regex template listing, toggling, and adding during onboarding.
+- `SettingsViewModel`: Manages the list of Regex templates with toggle, add, and delete capabilities.
 - `SyncViewModel`: Manages the historical SMS import process and progress state.
 
 ## 4. UI State Management

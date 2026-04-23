@@ -8,6 +8,7 @@ NavHost
 ├── Onboarding Flow (shown on first launch / missing permissions)
 │   ├── WelcomeScreen
 │   ├── PermissionsScreen
+│   ├── TemplateSetupScreen (Select banks to track, add custom)
 │   └── SyncScreen (Historical SMS Import)
 ├── DashboardScreen (Start Destination after onboarding)
 ├── TransactionDetailScreen (Destination: "transaction_detail/{transactionId}")
@@ -37,9 +38,18 @@ NavHost
 **UI Components**:
 - Explanation cards for each permission category (SMS, Location, Notifications).
 - "Grant Permissions" button → launches the system permission dialog.
-- "Skip for now" text button → proceeds to `SyncScreen` without permissions.
+- "Skip for now" text button → proceeds to `TemplateSetupScreen` without permissions.
 
-### 2.3 Sync Screen (Onboarding — Historical Import)
+### 2.3 Template Setup Screen (Onboarding)
+**Purpose**: Let the user review, toggle, and customize which bank/service regex templates are active before scanning their inbox.
+
+**UI Components**:
+- **Top App Bar**: Title "Select Banks".
+- **Template List**: A `LazyColumn` of all pre-populated templates. Each item shows the bank name with a `Switch` toggle.
+- **Add Template FAB**: An `ExtendedFloatingActionButton` that opens an `AddTemplateDialog` where the user can enter a custom bank name and regex pattern.
+- **Continue Button**: Pinned at the bottom, navigates to the `SyncScreen`.
+
+### 2.4 Sync Screen (Onboarding — Historical Import)
 **Purpose**: Allow the user to import past expenses from their SMS inbox during the onboarding flow.
 
 **UI Components**:
@@ -55,7 +65,7 @@ NavHost
   - Summary showing the number of expenses imported and messages scanned.
   - "Continue to Dashboard" button.
 
-### 2.4 Dashboard Screen
+### 2.5 Dashboard Screen
 **Purpose**: The main hub of the application where users can see an overview of their spending and a history of all tracked transactions.
 
 **UI Components**:
@@ -68,7 +78,7 @@ NavHost
     - Date and Time
     - Amount (e.g., "-₹1,200")
 
-### 2.5 Transaction Detail / Edit Screen
+### 2.6 Transaction Detail / Edit Screen
 **Purpose**: To view the full details of a parsed transaction, add splitting notes, and attach receipt photos.
 
 **Entry Points**:
@@ -89,13 +99,15 @@ NavHost
   - A horizontal `LazyRow` of image placeholders.
   - **Add Photo Button**: Placeholder for future Camera/Gallery integration.
 
-### 2.6 Settings / Regex Management Screen
-**Purpose**: To allow users to view default SMS parsing rules and toggle them.
+### 2.7 Settings / Regex Management Screen
+**Purpose**: To allow users to manage SMS parsing rules at any time — toggle, add new, or delete templates.
 
 **UI Components**:
 - **Top App Bar**: Back button, Title "Settings".
-- **Template List**: A list of currently saved Regex templates displayed as `Card` items.
+- **Template List**: A list of all saved Regex templates (active and inactive) displayed as `Card` items.
   - Each card shows the bank name, a toggle switch (Active/Inactive), and the regex pattern in a monospace font.
+  - Each card has a "Delete" button to remove the template.
+- **Add Template FAB**: An `ExtendedFloatingActionButton` that opens a reusable `AddTemplateDialog` (same component used in onboarding).
 
 ## 3. Notification Interaction
 
