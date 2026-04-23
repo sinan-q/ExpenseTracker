@@ -16,7 +16,7 @@ class SettingsViewModel @Inject constructor(
     private val regexTemplateRepository: RegexTemplateRepository
 ) : ViewModel() {
 
-    val templates: StateFlow<List<RegexTemplateEntity>> = regexTemplateRepository.getActiveTemplates()
+    val templates: StateFlow<List<RegexTemplateEntity>> = regexTemplateRepository.getAllTemplates()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -28,4 +28,23 @@ class SettingsViewModel @Inject constructor(
             regexTemplateRepository.updateTemplate(template.copy(isActive = isActive))
         }
     }
+
+    fun addTemplate(bankName: String, regexPattern: String) {
+        viewModelScope.launch {
+            regexTemplateRepository.insertTemplate(
+                RegexTemplateEntity(
+                    bankName = bankName,
+                    regexPattern = regexPattern,
+                    isActive = true
+                )
+            )
+        }
+    }
+
+    fun deleteTemplate(template: RegexTemplateEntity) {
+        viewModelScope.launch {
+            regexTemplateRepository.deleteTemplate(template)
+        }
+    }
 }
+

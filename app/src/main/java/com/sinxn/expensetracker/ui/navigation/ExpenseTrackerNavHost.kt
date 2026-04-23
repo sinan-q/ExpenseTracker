@@ -10,6 +10,7 @@ import androidx.navigation.navArgument
 import com.sinxn.expensetracker.feature.dashboard.DashboardScreen
 import com.sinxn.expensetracker.feature.onboarding.PermissionsScreen
 import com.sinxn.expensetracker.feature.onboarding.SyncScreen
+import com.sinxn.expensetracker.feature.onboarding.TemplateSetupScreen
 import com.sinxn.expensetracker.feature.onboarding.WelcomeScreen
 import com.sinxn.expensetracker.feature.settings.SettingsScreen
 import com.sinxn.expensetracker.feature.transactiondetail.TransactionDetailScreen
@@ -38,8 +39,18 @@ fun ExpenseTrackerNavHost(
         composable(route = Screen.Permissions.route) {
             PermissionsScreen(
                 onPermissionsGrantedOrSkipped = {
-                    navController.navigate(Screen.Sync.route) {
+                    navController.navigate(Screen.TemplateSetup.route) {
                         popUpTo(Screen.Permissions.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = Screen.TemplateSetup.route) {
+            TemplateSetupScreen(
+                onNavigateNext = {
+                    navController.navigate(Screen.Sync.route) {
+                        popUpTo(Screen.TemplateSetup.route) { inclusive = true }
                     }
                 }
             )
