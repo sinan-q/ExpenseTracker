@@ -59,6 +59,11 @@ class TransactionRepository @Inject constructor(
         }
     }
 
+    suspend fun deleteReceiptImage(image: TransactionImageEntity) {
+        imageStorageManager.deleteImage(image.imagePath)
+        transactionDao.deleteTransactionImage(image)
+    }
+
     suspend fun addImageToTransaction(transactionId: Long, imagePath: String, timestamp: Long) {
         val image = TransactionImageEntity(
             transactionId = transactionId,

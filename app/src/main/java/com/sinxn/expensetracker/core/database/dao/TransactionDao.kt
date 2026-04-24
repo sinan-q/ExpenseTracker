@@ -63,4 +63,7 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transaction_images WHERE transactionId = :transactionId")
     suspend fun getImagesForTransaction(transactionId: Long): List<TransactionImageEntity>
+
+    @Delete
+    suspend fun deleteTransactionImage(image: TransactionImageEntity)
 }

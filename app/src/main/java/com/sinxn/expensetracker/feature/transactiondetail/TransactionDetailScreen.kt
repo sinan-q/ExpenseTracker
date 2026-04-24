@@ -7,8 +7,13 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -16,19 +21,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sinxn.expensetracker.core.model.TransactionImageEntity
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -44,6 +57,8 @@ fun TransactionDetailScreen(
     var notesText by remember { mutableStateOf("") }
     var showPhotoOptions by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var fullscreenImage by remember { mutableStateOf<TransactionImageEntity?>(null) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
 
     val pickPhotoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -109,6 +124,43 @@ fun TransactionDetailScreen(
                     }
                 ) {
                     Text("Photo picker")
+                }
+            }
+        )
+    }
+
+    // Fullscreen image viewer
+    fullscreenImage?.let { image ->
+        FullscreenImageViewer(
+            image = image,
+            onDismiss = { fullscreenImage = null },
+            onDeleteRequest = { showDeleteConfirmation = true }
+        )
+    }
+
+    // Delete confirmation dialog
+    if (showDeleteConfirmation && fullscreenImage != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("Delete Photo") },
+            text = { Text("Are you sure you want to delete this receipt photo? This cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        fullscreenImage?.let { viewModel.deleteReceiptImage(it) }
+                        showDeleteConfirmation = false
+                        fullscreenImage = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text("Cancel")
                 }
             }
         )
@@ -243,7 +295,10 @@ fun TransactionDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(images) { image ->
-                            ReceiptImageThumbnail(imagePath = image.imagePath)
+                            ReceiptImageThumbnail(
+                                imagePath = image.imagePath,
+                                onClick = { fullscreenImage = image }
+                            )
                         }
                     }
                 }
@@ -253,7 +308,7 @@ fun TransactionDetailScreen(
 }
 
 @Composable
-private fun ReceiptImageThumbnail(imagePath: String) {
+private fun ReceiptImageThumbnail(imagePath: String, onClick: () -> Unit) {
     val imageBitmap = remember(imagePath) {
         decodeReceiptThumbnail(imagePath)?.asImageBitmap()
     }
@@ -263,7 +318,8 @@ private fun ReceiptImageThumbnail(imagePath: String) {
             modifier = Modifier
                 .size(100.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.errorContainer),
+                .background(MaterialTheme.colorScheme.errorContainer)
+                .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -279,9 +335,104 @@ private fun ReceiptImageThumbnail(imagePath: String) {
             modifier = Modifier
                 .size(100.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable(onClick = onClick),
             contentScale = ContentScale.Crop
         )
+    }
+}
+
+@Composable
+private fun FullscreenImageViewer(
+    image: TransactionImageEntity,
+    onDismiss: () -> Unit,
+    onDeleteRequest: () -> Unit
+) {
+    val fullBitmap = remember(image.imagePath) {
+        BitmapFactory.decodeFile(image.imagePath)?.asImageBitmap()
+    }
+
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.95f))
+        ) {
+            if (fullBitmap != null) {
+                Image(
+                    bitmap = fullBitmap,
+                    contentDescription = "Receipt photo fullscreen",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer(
+                            scaleX = scale,
+                            scaleY = scale,
+                            translationX = offset.x,
+                            translationY = offset.y
+                        )
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(1f, 5f)
+                                offset = if (scale > 1f) {
+                                    Offset(offset.x + pan.x, offset.y + pan.y)
+                                } else {
+                                    Offset.Zero
+                                }
+                            }
+                        },
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Image could not be loaded",
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
+
+            // Close button (top-start)
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(16.dp)
+                    .statusBarsPadding()
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = Color.White
+                )
+            }
+
+            // Delete button (bottom-center)
+            FilledTonalButton(
+                onClick = onDeleteRequest,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(32.dp)
+                    .navigationBarsPadding(),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
+            ) {
+                Icon(Icons.Default.Delete, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Delete Photo")
+            }
+        }
     }
 }
 
@@ -317,3 +468,4 @@ private fun calculateInSampleSize(
 
     return inSampleSize
 }
+

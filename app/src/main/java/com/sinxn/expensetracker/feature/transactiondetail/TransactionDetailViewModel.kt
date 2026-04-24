@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sinxn.expensetracker.core.model.TransactionImageEntity
 import com.sinxn.expensetracker.core.model.TransactionWithImages
 import com.sinxn.expensetracker.core.repository.TransactionRepository
 import com.sinxn.expensetracker.core.util.ImageStorageManager
@@ -103,5 +104,16 @@ class TransactionDetailViewModel @Inject constructor(
 
     fun discardTemporaryImage(uri: Uri) {
         imageStorageManager.deleteTemporaryImage(uri)
+    }
+
+    fun deleteReceiptImage(image: TransactionImageEntity) {
+        viewModelScope.launch {
+            try {
+                transactionRepository.deleteReceiptImage(image)
+                _events.emit("Photo deleted.")
+            } catch (_: Exception) {
+                _events.emit("Could not delete photo.")
+            }
+        }
     }
 }
