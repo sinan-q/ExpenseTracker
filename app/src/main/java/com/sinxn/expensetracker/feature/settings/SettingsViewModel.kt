@@ -41,10 +41,20 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun updateTemplate(template: RegexTemplateEntity, bankName: String, regexPattern: String) {
+        viewModelScope.launch {
+            regexTemplateRepository.updateTemplate(
+                template.copy(
+                    bankName = bankName,
+                    regexPattern = regexPattern
+                )
+            )
+        }
+    }
+
     fun deleteTemplate(template: RegexTemplateEntity) {
         viewModelScope.launch {
             regexTemplateRepository.deleteTemplate(template)
         }
     }
 }
-

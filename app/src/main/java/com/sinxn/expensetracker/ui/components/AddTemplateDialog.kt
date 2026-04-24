@@ -7,20 +7,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * Reusable dialog for adding a new Regex template.
- * Used in both the Onboarding TemplateSetup screen and the Settings screen.
+ * Reusable dialog for adding or editing a regex template.
  */
 @Composable
 fun AddTemplateDialog(
     onDismiss: () -> Unit,
-    onConfirm: (bankName: String, regexPattern: String) -> Unit
+    onConfirm: (bankName: String, regexPattern: String) -> Unit,
+    initialBankName: String = "",
+    initialRegexPattern: String = "",
+    title: String = "Add New Template",
+    confirmLabel: String = "Add"
 ) {
-    var bankName by remember { mutableStateOf("") }
-    var regexPattern by remember { mutableStateOf("") }
+    var bankName by remember(initialBankName) { mutableStateOf(initialBankName) }
+    var regexPattern by remember(initialRegexPattern) { mutableStateOf(initialRegexPattern) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add New Template") },
+        title = { Text(title) },
         text = {
             Column {
                 OutlinedTextField(
@@ -48,7 +51,7 @@ fun AddTemplateDialog(
                 onClick = { onConfirm(bankName.trim(), regexPattern.trim()) },
                 enabled = bankName.isNotBlank() && regexPattern.isNotBlank()
             ) {
-                Text("Add")
+                Text(confirmLabel)
             }
         },
         dismissButton = {

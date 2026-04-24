@@ -6,18 +6,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sinxn.expensetracker.core.model.RegexTemplateEntity
 import com.sinxn.expensetracker.ui.components.AddTemplateDialog
+import com.sinxn.expensetracker.ui.components.RegexTemplateCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,6 +24,7 @@ fun SettingsScreen(
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingTemplate by remember { mutableStateOf<RegexTemplateEntity?>(null) }
 
     if (showAddDialog) {
         AddTemplateDialog(
@@ -35,6 +33,20 @@ fun SettingsScreen(
                 viewModel.addTemplate(bankName, regex)
                 showAddDialog = false
             }
+        )
+    }
+
+    editingTemplate?.let { template ->
+        AddTemplateDialog(
+            onDismiss = { editingTemplate = null },
+            onConfirm = { bankName, regex ->
+                viewModel.updateTemplate(template, bankName, regex)
+                editingTemplate = null
+            },
+            initialBankName = template.bankName,
+            initialRegexPattern = template.regexPattern,
+            title = "Edit Template",
+            confirmLabel = "Save"
         )
     }
 
@@ -82,83 +94,21 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(bottom = 88.dp) // room for FAB
             ) {
                 items(templates, key = { it.id }) { template ->
-                    TemplateItem(
+                    RegexTemplateCard(
                         template = template,
                         onToggle = { isActive ->
                             viewModel.toggleTemplateActiveState(template, isActive)
                         },
+                        onEdit = {
+                            editingTemplate = template
+                        },
                         onDelete = {
                             viewModel.deleteTemplate(template)
-                        }
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
             }
         }
     }
 }
-
-@Composable
-fun TemplateItem(
-    template: RegexTemplateEntity,
-    onToggle: (Boolean) -> Unit,
-    onDelete: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = template.bankName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = template.isActive,
-                    onCheckedChange = onToggle
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.small
-            ) {
-                Text(
-                    text = template.regexPattern,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    modifier = Modifier.padding(8.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(
-                    onClick = onDelete,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete", modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Delete")
-                }
-            }
-        }
-    }
-}
-
