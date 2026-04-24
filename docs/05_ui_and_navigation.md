@@ -125,7 +125,8 @@ NavHost
 - **Top App Bar**: Back button, Title "Settings".
 - **Template List**: A list of all saved Regex templates (active and inactive) displayed as `Card` items.
   - Each card shows the bank name, a toggle switch (Active/Inactive), and the regex pattern in a monospace font.
-  - Each card has a "Delete" button to remove the template.
+  - Each card has a "Delete" button that opens a confirmation dialog.
+  - The delete dialog lets the user either delete only the account/template while keeping existing transactions, or delete the account/template and all transactions matched by that template.
 - **Add Account FAB/Button**: Opens `TemplateBuilderScreen`.
 
 ## 3. Notification Interaction

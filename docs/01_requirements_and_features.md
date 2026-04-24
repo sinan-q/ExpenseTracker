@@ -36,7 +36,7 @@
    - Toggle templates on/off to control which banks are actively tracked.
    - Add an account from one screen using either a pasted sample SMS or a custom regex pattern.
    - Create a template from a pasted sample SMS by selecting the amount, merchant, and optional exact numeric account number.
-   - Delete templates they no longer need.
+   - Delete templates they no longer need after confirming whether to keep existing matched transactions or remove them too.
 
 ### 2.4 Dashboard and History
 - **Dashboard**: A simple overview of recent expenses and total spent (e.g., this month).

@@ -53,6 +53,12 @@ class TransactionRepository @Inject constructor(
         return transactionDao.getTransactionsByDateRange(start, end)
     }
 
+    suspend fun deleteTransactionsForTemplate(templateId: Long) {
+        transactionDao.getTransactionsForTemplate(templateId).forEach { transaction ->
+            deleteTransaction(transaction)
+        }
+    }
+
     suspend fun addImageToTransaction(transactionId: Long, imagePath: String, timestamp: Long) {
         val image = TransactionImageEntity(
             transactionId = transactionId,

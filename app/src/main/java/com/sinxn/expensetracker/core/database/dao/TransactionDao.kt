@@ -55,6 +55,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE timestamp BETWEEN :start AND :end ORDER BY timestamp DESC")
     fun getTransactionsByDateRange(start: Long, end: Long): Flow<List<TransactionEntity>>
 
+    @Query("SELECT * FROM transactions WHERE regexTemplateId = :templateId")
+    suspend fun getTransactionsForTemplate(templateId: Long): List<TransactionEntity>
+
     @Query("DELETE FROM transaction_images WHERE transactionId = :transactionId")
     suspend fun deleteTransactionImages(transactionId: Long)
 

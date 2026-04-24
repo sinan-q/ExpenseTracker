@@ -90,6 +90,7 @@ Provides methods to interact with the database.
 - `getTransactionById(id: Long): Flow<TransactionWithImages>`
 - `getAllTransactions(): Flow<List<TransactionEntity>>`
 - `getTransactionsByDateRange(start: Long, end: Long): Flow<List<TransactionEntity>>`
+- `getTransactionsForTemplate(templateId: Long): List<TransactionEntity>` // Used when deleting an account/template and optionally removing its matched transactions.
 
 ### `TransactionWithImages` (Relation)
 A data class to fetch a transaction and its associated images in a single query.
@@ -111,3 +112,4 @@ When the user captures or selects an image:
 2. The image will be copied to `context.filesDir` or `context.getDir("receipts", Context.MODE_PRIVATE)`.
 3. The absolute path (or relative path to `filesDir`) will be saved in `TransactionImageEntity.imagePath`.
 4. When deleting a transaction, the Room `@Delete` will cascade to `TransactionImageEntity`, but we must also physically delete the file from storage. A Repository method should handle both the DB deletion and the file `File.delete()` operation.
+5. When deleting a regex template with its related transactions, transactions should be deleted through the transaction repository so receipt image files are removed from internal storage before the database rows are deleted.

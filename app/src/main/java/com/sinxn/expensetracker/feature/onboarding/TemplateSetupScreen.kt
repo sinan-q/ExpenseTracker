@@ -41,6 +41,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sinxn.expensetracker.core.model.RegexTemplateEntity
 import com.sinxn.expensetracker.ui.components.AddTemplateDialog
+import com.sinxn.expensetracker.ui.components.DeleteTemplateDialog
 import com.sinxn.expensetracker.ui.components.RegexTemplateCard
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,6 +54,7 @@ fun TemplateSetupScreen(
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     var editingTemplate by remember { mutableStateOf<RegexTemplateEntity?>(null) }
+    var deletingTemplate by remember { mutableStateOf<RegexTemplateEntity?>(null) }
 
     editingTemplate?.let { template ->
         AddTemplateDialog(
@@ -65,6 +67,21 @@ fun TemplateSetupScreen(
             initialRegexPattern = template.regexPattern,
             title = "Edit Template",
             confirmLabel = "Save"
+        )
+    }
+
+    deletingTemplate?.let { template ->
+        DeleteTemplateDialog(
+            template = template,
+            onDismiss = { deletingTemplate = null },
+            onDeleteTemplateOnly = {
+                viewModel.deleteTemplate(template)
+                deletingTemplate = null
+            },
+            onDeleteWithTransactions = {
+                viewModel.deleteTemplateWithTransactions(template)
+                deletingTemplate = null
+            }
         )
     }
 
@@ -140,7 +157,7 @@ fun TemplateSetupScreen(
                             editingTemplate = template
                         },
                         onDelete = {
-                            viewModel.deleteTemplate(template)
+                            deletingTemplate = template
                         }
                     )
                 }
