@@ -10,8 +10,11 @@ import com.google.android.gms.tasks.Tasks
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 
 @Singleton
 class LocationTracker @Inject constructor(
@@ -39,6 +42,38 @@ class LocationTracker @Inject constructor(
             @SuppressWarnings("MissingPermission")
             val task = fusedClient.lastLocation
             Tasks.await(task)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Actively requests the current location.
+     * 
+     * Uses FusedLocationProviderClient.getCurrentLocation which turns on location
+     * providers to get a fresh location. Uses Priority.PRIORITY_BALANCED_POWER_ACCURACY.
+     * Wraps the task in a timeout so it doesn't block indefinitely.
+     */
+    suspend fun getCurrentLocation(): Location? = withContext(Dispatchers.IO) {
+        val hasFine = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!hasFine && !hasCoarse) return@withContext null
+
+        return@withContext try {
+            withTimeoutOrNull(10000L) { // 10 seconds timeout
+                @SuppressWarnings("MissingPermission")
+                val task = fusedClient.getCurrentLocation(
+                    Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                    CancellationTokenSource().token
+                )
+                Tasks.await(task)
+            }
         } catch (_: Exception) {
             null
         }

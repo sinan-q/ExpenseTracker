@@ -113,7 +113,8 @@ fun ExpenseTrackerNavHost(
         composable(
             route = Screen.TransactionDetail.route,
             arguments = listOf(
-                navArgument("transactionId") { type = NavType.LongType }
+                navArgument("transactionId") { type = NavType.LongType },
+                navArgument("fromNotification") { type = NavType.BoolType; defaultValue = false }
             )
         ) { backStackEntry ->
             val transactionId = backStackEntry.arguments?.getLong("transactionId") ?: -1L

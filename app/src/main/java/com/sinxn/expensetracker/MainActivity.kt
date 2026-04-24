@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
                     // Handle cold start intent
                     val initialTransactionId = intent.getTransactionIdExtra()
                     val startDestination = if (initialTransactionId != NO_TRANSACTION_ID) {
-                        Screen.TransactionDetail.createRoute(initialTransactionId)
+                        Screen.TransactionDetail.createRoute(initialTransactionId, fromNotification = true)
                     } else if (!hasSmsPermission) {
                         Screen.Welcome.route
                     } else {
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(pendingTransactionNavigationId) {
                         val transactionId = pendingTransactionNavigationId
                         if (transactionId != NO_TRANSACTION_ID) {
-                            navController.navigate(Screen.TransactionDetail.createRoute(transactionId)) {
+                            navController.navigate(Screen.TransactionDetail.createRoute(transactionId, fromNotification = true)) {
                                 launchSingleTop = true
                             }
                             pendingTransactionNavigationId = NO_TRANSACTION_ID

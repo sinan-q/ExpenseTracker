@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import android.util.Log
 import com.sinxn.expensetracker.core.model.TransactionEntity
 import com.sinxn.expensetracker.core.repository.RegexTemplateRepository
 import com.sinxn.expensetracker.core.repository.TransactionRepository
@@ -49,9 +50,10 @@ class SmsReceiver : BroadcastReceiver() {
 
                 // 2. Parse SMS
                 val parsed = SmsParser.parse(smsBody, templates) ?: return@launch
-
+                Log.d("SmsReceiver", "sms parsed: ${parsed.amount} ${parsed.merchantName}")
                 // 3. Fetch last known location (low battery cost)
                 val location = locationTracker.getLastKnownLocation()
+                Log.d("SmsReceiver", "lastKnownLocation: ${location?.latitude} ${location?.longitude}  ${location?.time}  ${location?.provider}  ${location?.speed}  ${location?.accuracy}")
 
                 // 4. Save transaction to database
                 val transaction = TransactionEntity(
@@ -66,12 +68,28 @@ class SmsReceiver : BroadcastReceiver() {
                 )
                 val transactionId = transactionRepository.insertTransaction(transaction)
 
-                // 5. Fire notification
+                // 5. Fire notification immediately so user isn't kept waiting
                 notificationHelper.showTransactionNotification(
                     transactionId = transactionId,
                     amount = parsed.amount,
                     merchant = parsed.merchantName
                 )
+
+                // 6. Actively attempt to get a fresh location in the background
+                val currentLocation = locationTracker.getCurrentLocation()
+                if (currentLocation != null) {
+                    // Update the transaction with the fresh location
+                    val updatedTransaction = transaction.copy(
+                        id = transactionId, // Ensure we have the correct ID from the insert
+                        latitude = currentLocation.latitude,
+                        longitude = currentLocation.longitude
+                    )
+                    transactionRepository.updateTransaction(updatedTransaction)
+                    Log.d("SmsReceiver", "currentLocation: ${currentLocation.latitude} ${currentLocation.longitude}  ${currentLocation.time}  ${currentLocation.provider}  ${currentLocation.speed}  ${currentLocation.accuracy}")
+                } else {
+                    Log.d("SmsReceiver", "currentLocation: Failed")
+                }
+
             } finally {
                 pendingResult.finish()
             }

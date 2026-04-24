@@ -8,6 +8,7 @@ import com.sinxn.expensetracker.core.model.TransactionImageEntity
 import com.sinxn.expensetracker.core.model.TransactionWithImages
 import com.sinxn.expensetracker.core.repository.TransactionRepository
 import com.sinxn.expensetracker.core.util.ImageStorageManager
+import com.sinxn.expensetracker.feature.location.LocationTracker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,10 +23,12 @@ import javax.inject.Inject
 class TransactionDetailViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val imageStorageManager: ImageStorageManager,
+    private val locationTracker: LocationTracker,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val transactionId: Long = savedStateHandle.get<Long>("transactionId") ?: -1L
+    private val fromNotification: Boolean = savedStateHandle.get<Boolean>("fromNotification") ?: false
 
     private val _transactionState = MutableStateFlow<TransactionWithImages?>(null)
     val transactionState: StateFlow<TransactionWithImages?> = _transactionState.asStateFlow()
@@ -46,6 +49,22 @@ class TransactionDetailViewModel @Inject constructor(
                     // Mark as reviewed if it's the first time
                     if (!it.transaction.isReviewed) {
                         transactionRepository.updateTransaction(it.transaction.copy(isReviewed = true))
+                    }
+                    
+                    // Fetch location actively if opened from notification and location is missing
+                    if (it.transaction.latitude == null && fromNotification) {
+                        viewModelScope.launch {
+                            val currentLocation = locationTracker.getCurrentLocation()
+                            if (currentLocation != null) {
+                                transactionRepository.updateTransaction(
+                                    it.transaction.copy(
+                                        latitude = currentLocation.latitude,
+                                        longitude = currentLocation.longitude
+                                    )
+                                )
+                                _events.emit("Location updated from current location.")
+                            }
+                        }
                     }
                 }
             }

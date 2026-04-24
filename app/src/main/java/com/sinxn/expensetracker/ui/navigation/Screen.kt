@@ -8,7 +8,7 @@ sealed class Screen(val route: String) {
     object Sync : Screen("sync")
     object Dashboard : Screen("dashboard")
     object Settings : Screen("settings")
-    object TransactionDetail : Screen("transaction_detail/{transactionId}") {
-        fun createRoute(transactionId: Long) = "transaction_detail/$transactionId"
+    object TransactionDetail : Screen("transaction_detail/{transactionId}?fromNotification={fromNotification}") {
+        fun createRoute(transactionId: Long, fromNotification: Boolean = false) = "transaction_detail/$transactionId?fromNotification=$fromNotification"
     }
 }
