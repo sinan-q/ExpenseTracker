@@ -51,8 +51,13 @@ class TransactionDetailViewModel @Inject constructor(
                         transactionRepository.updateTransaction(it.transaction.copy(isReviewed = true))
                     }
                     
-                    // Fetch location actively if opened from notification and location is missing
-                    if (it.transaction.latitude == null && fromNotification) {
+                    val timeSinceTransaction = System.currentTimeMillis() - it.transaction.timestamp
+                    val isWithin5Minutes = timeSinceTransaction <= 5 * 60 * 1000
+                    val previousAttemptFailed = it.transaction.latitude == null
+
+                    // Fetch location actively if opened from notification AND 
+                    // (the previous attempt failed OR we are within 5 mins of the transaction)
+                    if (fromNotification && (previousAttemptFailed || isWithin5Minutes)) {
                         viewModelScope.launch {
                             val currentLocation = locationTracker.getCurrentLocation()
                             if (currentLocation != null) {
