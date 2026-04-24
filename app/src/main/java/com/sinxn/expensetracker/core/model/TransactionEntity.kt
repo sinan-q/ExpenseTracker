@@ -3,9 +3,13 @@ package com.sinxn.expensetracker.core.model
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "transactions")
+@Entity(
+    tableName = "transactions",
+    indices = [androidx.room.Index(value = ["smsId"], unique = true)]
+)
 data class TransactionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val smsId: String? = null,
 
     // Extracted from SMS
     val amount: Double,

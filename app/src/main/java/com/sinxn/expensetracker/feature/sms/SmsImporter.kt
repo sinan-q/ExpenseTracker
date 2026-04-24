@@ -59,16 +59,19 @@ class SmsImporter @Inject constructor(
         var matched = 0
 
         cursor.use {
+            val idIndex = it.getColumnIndexOrThrow("_id")
             val bodyIndex = it.getColumnIndexOrThrow("body")
             val dateIndex = it.getColumnIndexOrThrow("date")
 
             while (it.moveToNext()) {
+                val smsId = it.getString(idIndex)
                 val body = it.getString(bodyIndex) ?: continue
                 val date = it.getLong(dateIndex)
 
                 val parsed = SmsParser.parse(body, templates)
                 if (parsed != null) {
                     val transaction = TransactionEntity(
+                        smsId = smsId,
                         amount = parsed.amount,
                         merchantName = parsed.merchantName,
                         accountNumber = parsed.accountNumber,

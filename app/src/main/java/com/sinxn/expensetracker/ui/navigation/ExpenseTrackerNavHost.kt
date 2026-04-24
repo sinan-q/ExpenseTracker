@@ -58,8 +58,13 @@ fun ExpenseTrackerNavHost(
         composable(route = Screen.Sync.route) {
             SyncScreen(
                 onNavigateToDashboard = {
-                    navController.navigate(Screen.Dashboard.route) {
-                        popUpTo(Screen.Sync.route) { inclusive = true }
+                    val previousRoute = navController.previousBackStackEntry?.destination?.route
+                    if (previousRoute == Screen.Settings.route) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.Sync.route) { inclusive = true }
+                        }
                     }
                 },
                 onNavigateBack = {
@@ -83,6 +88,9 @@ fun ExpenseTrackerNavHost(
             SettingsScreen(
                 onNavigateBack = {
                     navController.popBackStack()
+                },
+                onNavigateToSync = {
+                    navController.navigate(Screen.Sync.route)
                 }
             )
         }

@@ -14,7 +14,7 @@ import com.sinxn.expensetracker.core.model.TransactionImageEntity
         TransactionImageEntity::class,
         RegexTemplateEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
