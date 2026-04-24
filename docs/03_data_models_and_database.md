@@ -109,7 +109,8 @@ data class TransactionWithImages(
 ## 4. Internal Storage Strategy for Images
 When the user captures or selects an image:
 1. The app will generate a unique filename (e.g., `IMG_txn_123_456789.jpg`).
-2. The image will be copied to `context.filesDir` or `context.getDir("receipts", Context.MODE_PRIVATE)`.
+2. The image will be copied to `context.getDir("receipts", Context.MODE_PRIVATE)`.
 3. The absolute path (or relative path to `filesDir`) will be saved in `TransactionImageEntity.imagePath`.
 4. When deleting a transaction, the Room `@Delete` will cascade to `TransactionImageEntity`, but we must also physically delete the file from storage. A Repository method should handle both the DB deletion and the file `File.delete()` operation.
 5. When deleting a regex template with its related transactions, transactions should be deleted through the transaction repository so receipt image files are removed from internal storage before the database rows are deleted.
+6. Camera capture uses a temporary cache file exposed through `FileProvider`; after a successful capture, that temporary image is copied into receipt storage and removed.

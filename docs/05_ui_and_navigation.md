@@ -114,9 +114,9 @@ NavHost
 - **Notes Section**:
   - **Notes Text Field**: A multi-line `OutlinedTextField` for adding details.
   - **Save Notes Button**: Commits the notes to the database.
-- **Receipts Section** (Placeholder):
-  - A horizontal `LazyRow` of image placeholders.
-  - **Add Photo Button**: Placeholder for future Camera/Gallery integration.
+- **Receipts Section**:
+  - A horizontal `LazyRow` of attached receipt thumbnails loaded from app-private storage.
+  - **Add Photo Button**: Opens a small choice dialog for Android's system Photo Picker or system camera capture.
 
 ### 2.7 Settings / Regex Management Screen
 **Purpose**: To allow users to manage SMS parsing rules at any time: toggle, add new, or delete templates.

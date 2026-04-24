@@ -1,21 +1,26 @@
 package com.sinxn.expensetracker.feature.transactiondetail
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sinxn.expensetracker.core.model.TransactionWithImages
 import com.sinxn.expensetracker.core.repository.TransactionRepository
+import com.sinxn.expensetracker.core.util.ImageStorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class TransactionDetailViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
+    private val imageStorageManager: ImageStorageManager,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -23,6 +28,9 @@ class TransactionDetailViewModel @Inject constructor(
 
     private val _transactionState = MutableStateFlow<TransactionWithImages?>(null)
     val transactionState: StateFlow<TransactionWithImages?> = _transactionState.asStateFlow()
+
+    private val _events = MutableSharedFlow<String>()
+    val events: SharedFlow<String> = _events.asSharedFlow()
 
     init {
         loadTransaction()
@@ -35,7 +43,7 @@ class TransactionDetailViewModel @Inject constructor(
                     _transactionState.value = it
                     
                     // Mark as reviewed if it's the first time
-                    if (it != null && !it.transaction.isReviewed) {
+                    if (!it.transaction.isReviewed) {
                         transactionRepository.updateTransaction(it.transaction.copy(isReviewed = true))
                     }
                 }
@@ -60,5 +68,40 @@ class TransactionDetailViewModel @Inject constructor(
                 onDeleted()
             }
         }
+    }
+
+    fun createCameraImageUri(): Uri {
+        return imageStorageManager.createTemporaryCameraImageUri()
+    }
+
+    fun attachReceiptImage(uri: Uri, deleteSourceAfterSave: Boolean = false) {
+        viewModelScope.launch {
+            val currentTxn = _transactionState.value?.transaction
+            if (currentTxn == null) {
+                _events.emit("Transaction is not ready yet.")
+                return@launch
+            }
+
+            try {
+                val savedPath = imageStorageManager.saveImage(uri, currentTxn.id)
+                transactionRepository.addImageToTransaction(
+                    transactionId = currentTxn.id,
+                    imagePath = savedPath,
+                    timestamp = System.currentTimeMillis()
+                )
+                if (deleteSourceAfterSave) {
+                    imageStorageManager.deleteTemporaryImage(uri)
+                }
+            } catch (_: Exception) {
+                _events.emit("Could not attach the photo.")
+                if (deleteSourceAfterSave) {
+                    imageStorageManager.deleteTemporaryImage(uri)
+                }
+            }
+        }
+    }
+
+    fun discardTemporaryImage(uri: Uri) {
+        imageStorageManager.deleteTemporaryImage(uri)
     }
 }

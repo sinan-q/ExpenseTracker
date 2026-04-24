@@ -26,7 +26,7 @@
 3. **Review**: The user can see the parsed amount, merchant, account number, current account name from the matched template, and location map/address.
 4. **Enrichment**: 
    - **Notes**: User can add simple text notes (e.g., "Dinner with Alex and Sam, split 3 ways").
-   - **Photos**: User can capture a photo of the physical bill or pick from the gallery. The image is saved to the app's internal storage for persistency.
+   - **Photos**: User can capture a photo of the physical bill with the system camera app or pick one with Android's system Photo Picker. The image is copied to the app's internal storage for persistence.
 5. **Save**: The transaction record is updated.
 
 ### 2.3 Regex Template Management (Hybrid Approach)
@@ -83,4 +83,4 @@
   - `ACCESS_FINE_LOCATION`
   - `ACCESS_BACKGROUND_LOCATION`
   - `POST_NOTIFICATIONS` (Android 13+)
-  - Camera/Storage access (depending on photo attachment implementation).
+- Receipt photos use Android system intents/APIs: Photo Picker for existing images and camera capture through a `FileProvider` temporary URI. No broad storage/gallery permission is required.
