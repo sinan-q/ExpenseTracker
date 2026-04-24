@@ -14,12 +14,17 @@ The standard group names supported by the app are:
 ## 2. Template Builder From Sample SMS
 
 Users can create a regex template without manually writing regex:
-1. Paste a real sample SMS.
-2. Select the amount text and tap **Amount**.
-3. Select the merchant text and tap **Merchant**.
-4. Optionally select the exact account/card identifier and tap **Account number exact**.
-5. Review the generated regex and parsed preview.
-6. Save the template.
+1. Open **Add Account**.
+2. Enter the account name.
+3. Use the **From sample** tab.
+4. Paste a real sample SMS.
+5. Select the amount text and tap **Amount**.
+6. Select the merchant text and tap **Merchant**.
+7. Optionally select the exact numeric account/card identifier and tap **Account number exact**.
+8. Review the generated regex and parsed preview.
+9. Save the template.
+
+Users who already know the pattern can use the **Custom regex** tab on the same screen and enter the regex directly.
 
 The builder is deterministic and offline. It does not use AI or ML. It uses the text before and after each selected field as anchors, then inserts the named capture groups required by the parser.
 
@@ -34,6 +39,8 @@ If the user selects `999`, later SMS messages may contain `1000`, `1,000`, `1000
 
 This supports plain amounts, Western comma grouping, Indian comma grouping, and optional paise/decimal values. The parser removes commas before converting the amount to a number.
 
+When selecting the amount in the builder UI, the selection must contain only numbers, commas, and dots. Invalid selections are rejected before the regex is generated.
+
 #### Exact account matching
 The account selection is intentionally exact. If the user selects `5309`, the generated regex contains:
 
@@ -41,7 +48,7 @@ The account selection is intentionally exact. If the user selects `5309`, the ge
 (?<account>5309)
 ```
 
-This prevents a template built for one account/card from matching another account/card. If the SMS contains masked text such as `XX5309`, select only `5309` when the app should store the last four digits, or select `XX5309` when the full masked token must be matched exactly.
+This prevents a template built for one account/card from matching another account/card. If the SMS contains masked text such as `XX5309`, select the numeric part, `5309`.
 
 #### Merchant names and spacing
 Merchant names can vary in length and may contain spaces in later messages even if the sample did not. The builder captures merchant text lazily between the surrounding anchors:

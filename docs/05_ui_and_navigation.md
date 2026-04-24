@@ -46,24 +46,25 @@ NavHost
 **UI Components**:
 - **Top App Bar**: Title "Select Banks".
 - **Template List**: A `LazyColumn` of all pre-populated templates. Each item shows the bank name with a `Switch` toggle.
-- **Add Template FAB**: An `ExtendedFloatingActionButton` that opens an `AddTemplateDialog` where the user can enter a custom bank name and regex pattern.
-- **Create from Sample SMS Button**: Opens `TemplateBuilderScreen`, where the user pastes one SMS and selects amount, merchant, and optional exact account number.
+- **Add Account Button**: Opens `TemplateBuilderScreen`.
 - **Continue Button**: Pinned at the bottom, navigates to the `SyncScreen`.
 
 ### 2.3.1 Template Builder Screen
-**Purpose**: Help users create regex templates without writing regex manually.
+**Purpose**: Let users add an account/template from one screen, either from a sample SMS or by entering a custom regex.
 
 **UI Components**:
-- **Account / Template Name Field**: The display name saved on the regex template.
-- **Sample SMS Field**: A multi-line text field where the user pastes one bank or UPI SMS.
-- **Field Assignment Buttons**: The user selects text in the SMS and assigns it to Amount, Merchant, or Account Number Exact.
-- **Preview Card**: Shows the generated regex and the parsed amount, merchant, and account from the sample SMS.
-- **Save Template Button**: Saves the generated regex as an active template once preview parsing succeeds.
+- **Top App Bar**: Title "Add Account".
+- **Account Name Field**: The display name saved on the regex template.
+- **Tabs**: `From sample` and `Custom regex`.
+- **From Sample Tab**: A multi-line sample SMS field, field assignment buttons, generated regex preview, and parsed preview.
+- **Custom Regex Tab**: A multi-line regex field for users who already know the pattern.
+- **Save Template Button**: Saves the generated or custom regex as an active template.
 
 **Generation Rules**:
 - Amount uses a flexible numeric capture that matches values with or without grouping commas.
 - Merchant is captured between the surrounding text before and after the selected merchant, allowing spaces and text length to vary.
-- Account number is captured as the exact selected text, so the template only matches messages for that account/card identifier.
+- Amount selection accepts only numbers, commas, and dots.
+- Account number selection accepts only numbers and is captured as the exact selected text, so the template only matches messages for that account/card identifier.
 
 ### 2.4 Sync Screen (Onboarding — Historical Import)
 **Purpose**: Allow the user to import past expenses from their SMS inbox during the onboarding flow.
@@ -125,8 +126,7 @@ NavHost
 - **Template List**: A list of all saved Regex templates (active and inactive) displayed as `Card` items.
   - Each card shows the bank name, a toggle switch (Active/Inactive), and the regex pattern in a monospace font.
   - Each card has a "Delete" button to remove the template.
-- **Add Template FAB**: An `ExtendedFloatingActionButton` that opens a reusable `AddTemplateDialog` (same component used in onboarding).
-- **Create Template From Sample SMS Button**: Opens `TemplateBuilderScreen`.
+- **Add Account FAB/Button**: Opens `TemplateBuilderScreen`.
 
 ## 3. Notification Interaction
 

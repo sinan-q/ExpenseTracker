@@ -34,8 +34,8 @@
 2. **Pre-population**: On first install, the app populates the database with default regex templates for popular banks and UPI services.
 3. **Customization**: The user can:
    - Toggle templates on/off to control which banks are actively tracked.
-   - Add new custom templates for unsupported banks via a dialog (bank name + regex pattern).
-   - Create a template from a pasted sample SMS by selecting the amount, merchant, and optional exact account number.
+   - Add an account from one screen using either a pasted sample SMS or a custom regex pattern.
+   - Create a template from a pasted sample SMS by selecting the amount, merchant, and optional exact numeric account number.
    - Delete templates they no longer need.
 
 ### 2.4 Dashboard and History

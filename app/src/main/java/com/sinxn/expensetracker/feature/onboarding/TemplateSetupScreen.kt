@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -53,18 +52,7 @@ fun TemplateSetupScreen(
     viewModel: TemplateSetupViewModel = hiltViewModel()
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
-    var showAddDialog by remember { mutableStateOf(false) }
     var editingTemplate by remember { mutableStateOf<RegexTemplateEntity?>(null) }
-
-    if (showAddDialog) {
-        AddTemplateDialog(
-            onDismiss = { showAddDialog = false },
-            onConfirm = { bankName, regex ->
-                viewModel.addTemplate(bankName, regex)
-                showAddDialog = false
-            }
-        )
-    }
 
     editingTemplate?.let { template ->
         AddTemplateDialog(
@@ -127,28 +115,19 @@ fun TemplateSetupScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     FilledTonalButton(
-                        onClick = { showAddDialog = true },
+                        onClick = onNavigateToTemplateBuilder,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Add custom template")
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FilledTonalButton(
-                        onClick = onNavigateToTemplateBuilder,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.AutoFixHigh, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Create from sample SMS")
+                        Text("Add account")
                     }
                 }
             }
 
             if (templates.isEmpty()) {
                 item {
-                    EmptyTemplateState(onAddTemplate = { showAddDialog = true })
+                    EmptyTemplateState(onAddTemplate = onNavigateToTemplateBuilder)
                 }
             } else {
                 items(templates, key = { it.id }) { template ->

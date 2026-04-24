@@ -1,5 +1,6 @@
 package com.sinxn.expensetracker.feature.templatebuilder
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -33,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
@@ -48,8 +52,11 @@ fun TemplateBuilderScreen(
     onNavigateBack: () -> Unit,
     viewModel: TemplateBuilderViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     var accountName by remember { mutableStateOf("") }
+    var selectedTabIndex by remember { mutableStateOf(0) }
     var sampleSms by remember { mutableStateOf(TextFieldValue("")) }
+    var customRegex by remember { mutableStateOf("") }
     var amountSelection by remember { mutableStateOf<SampleFieldSelection?>(null) }
     var merchantSelection by remember { mutableStateOf<SampleFieldSelection?>(null) }
     var accountSelection by remember { mutableStateOf<SampleFieldSelection?>(null) }
@@ -77,12 +84,16 @@ fun TemplateBuilderScreen(
             null
         }
     }
-    val canSave = accountName.isNotBlank() && buildResult.errorMessage == null && parsedPreview != null
+    val activeRegexPattern = if (selectedTabIndex == 0) buildResult.regexPattern else customRegex.trim()
+    val canSave = accountName.isNotBlank() && when (selectedTabIndex) {
+        0 -> buildResult.errorMessage == null && parsedPreview != null
+        else -> customRegex.isNotBlank()
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Create From Sample") },
+                title = { Text("Add Account") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -103,48 +114,79 @@ fun TemplateBuilderScreen(
                 value = accountName,
                 onValueChange = { accountName = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Account / template name") },
+                label = { Text("Account name") },
                 singleLine = true
             )
 
-            OutlinedTextField(
-                value = sampleSms,
-                onValueChange = { value ->
-                    sampleSms = value
-                    amountSelection = amountSelection?.takeIf { it.isInside(value.text) }
-                    merchantSelection = merchantSelection?.takeIf { it.isInside(value.text) }
-                    accountSelection = accountSelection?.takeIf { it.isInside(value.text) }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
-                label = { Text("Sample SMS") },
-                placeholder = { Text("Paste a bank or UPI SMS, then select text and assign it below.") }
-            )
+            PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
+                Tab(
+                    selected = selectedTabIndex == 0,
+                    onClick = { selectedTabIndex = 0 },
+                    text = { Text("From sample") }
+                )
+                Tab(
+                    selected = selectedTabIndex == 1,
+                    onClick = { selectedTabIndex = 1 },
+                    text = { Text("Custom regex") }
+                )
+            }
 
-            SelectionActions(
-                sampleSms = sampleSms,
-                amountSelection = amountSelection,
-                merchantSelection = merchantSelection,
-                accountSelection = accountSelection,
-                onAmountSelected = { amountSelection = it },
-                onMerchantSelected = { merchantSelection = it },
-                onAccountSelected = { accountSelection = it }
-            )
+            if (selectedTabIndex == 0) {
+                OutlinedTextField(
+                    value = sampleSms,
+                    onValueChange = { value ->
+                        sampleSms = value
+                        amountSelection = amountSelection?.takeIf { it.isInside(value.text) }
+                        merchantSelection = merchantSelection?.takeIf { it.isInside(value.text) }
+                        accountSelection = accountSelection?.takeIf { it.isInside(value.text) }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    label = { Text("Sample SMS") },
+                    placeholder = { Text("Paste a bank or UPI SMS, then select text and assign it below.") }
+                )
 
-            RegexPreviewCard(
-                regexPattern = buildResult.regexPattern,
-                errorMessage = buildResult.errorMessage,
-                amount = parsedPreview?.amount?.toString(),
-                merchant = parsedPreview?.merchantName,
-                account = parsedPreview?.accountNumber
-            )
+                SelectionActions(
+                    sampleSms = sampleSms,
+                    amountSelection = amountSelection,
+                    merchantSelection = merchantSelection,
+                    accountSelection = accountSelection,
+                    onAmountSelected = { amountSelection = it },
+                    onMerchantSelected = { merchantSelection = it },
+                    onAccountSelected = { accountSelection = it },
+                    onInvalidSelection = { message ->
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+                )
+
+                RegexPreviewCard(
+                    regexPattern = buildResult.regexPattern,
+                    errorMessage = buildResult.errorMessage,
+                    amount = parsedPreview?.amount?.toString(),
+                    merchant = parsedPreview?.merchantName,
+                    account = parsedPreview?.accountNumber
+                )
+            } else {
+                OutlinedTextField(
+                    value = customRegex,
+                    onValueChange = { customRegex = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    label = { Text("Regex pattern") },
+                    placeholder = { Text("Use named groups: (?<amount>...), (?<merchant>...), (?<account>...)") },
+                    supportingText = {
+                        Text("Required: amount and merchant. Optional: account.")
+                    }
+                )
+            }
 
             Button(
                 onClick = {
                     viewModel.saveTemplate(
                         accountName = accountName.trim(),
-                        regexPattern = buildResult.regexPattern,
+                        regexPattern = activeRegexPattern,
                         onSaved = onNavigateBack
                     )
                 },
@@ -167,7 +209,8 @@ private fun SelectionActions(
     accountSelection: SampleFieldSelection?,
     onAmountSelected: (SampleFieldSelection) -> Unit,
     onMerchantSelected: (SampleFieldSelection) -> Unit,
-    onAccountSelected: (SampleFieldSelection) -> Unit
+    onAccountSelected: (SampleFieldSelection) -> Unit,
+    onInvalidSelection: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -180,6 +223,11 @@ private fun SelectionActions(
             selection = amountSelection,
             currentSelection = sampleSms.selection,
             sampleText = sampleSms.text,
+            validator = { selectedText ->
+                selectedText.matches(Regex("""[\d,.]+"""))
+            },
+            invalidMessage = "Amount can contain only numbers, commas, and dots.",
+            onInvalidSelection = onInvalidSelection,
             onSelected = onAmountSelected
         )
         FieldSelectionButton(
@@ -194,6 +242,11 @@ private fun SelectionActions(
             selection = accountSelection,
             currentSelection = sampleSms.selection,
             sampleText = sampleSms.text,
+            validator = { selectedText ->
+                selectedText.matches(Regex("""\d+"""))
+            },
+            invalidMessage = "Account number can contain only numbers.",
+            onInvalidSelection = onInvalidSelection,
             onSelected = onAccountSelected
         )
     }
@@ -205,6 +258,9 @@ private fun FieldSelectionButton(
     selection: SampleFieldSelection?,
     currentSelection: TextRange,
     sampleText: String,
+    validator: ((String) -> Boolean)? = null,
+    invalidMessage: String? = null,
+    onInvalidSelection: (String) -> Unit = {},
     onSelected: (SampleFieldSelection) -> Unit
 ) {
     val selectedText = selection?.value ?: "Not selected"
@@ -216,9 +272,14 @@ private fun FieldSelectionButton(
     ) {
         FilledTonalButton(
             onClick = {
+                val selectedValue = sampleText.substring(currentSelection.min, currentSelection.max)
+                if (validator != null && !validator(selectedValue)) {
+                    onInvalidSelection(invalidMessage ?: "Invalid selection.")
+                    return@FilledTonalButton
+                }
                 onSelected(
                     SampleFieldSelection(
-                        value = sampleText.substring(currentSelection.min, currentSelection.max),
+                        value = selectedValue,
                         start = currentSelection.min,
                         end = currentSelection.max
                     )

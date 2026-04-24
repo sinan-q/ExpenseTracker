@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,18 +26,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
-    var showAddDialog by remember { mutableStateOf(false) }
     var editingTemplate by remember { mutableStateOf<RegexTemplateEntity?>(null) }
-
-    if (showAddDialog) {
-        AddTemplateDialog(
-            onDismiss = { showAddDialog = false },
-            onConfirm = { bankName, regex ->
-                viewModel.addTemplate(bankName, regex)
-                showAddDialog = false
-            }
-        )
-    }
 
     editingTemplate?.let { template ->
         AddTemplateDialog(
@@ -67,9 +55,9 @@ fun SettingsScreen(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { showAddDialog = true },
+                onClick = onNavigateToTemplateBuilder,
                 icon = { Icon(Icons.Default.Add, contentDescription = "Add") },
-                text = { Text("Add Template") }
+                text = { Text("Add Account") }
             )
         }
     ) { paddingValues ->
@@ -100,9 +88,9 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             ) {
-                Icon(Icons.Default.AutoFixHigh, contentDescription = null)
+                Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Create Template From Sample SMS")
+                Text("Add Account")
             }
 
             Spacer(modifier = Modifier.height(8.dp))
