@@ -20,7 +20,7 @@ class NotificationHelper @Inject constructor(
     companion object {
         const val CHANNEL_ID = "expense_tracker_transactions"
         const val CHANNEL_NAME = "Transaction Alerts"
-        const val EXTRA_TRANSACTION_ID = "extra_transaction_id"
+        const val EXTRA_TRANSACTION_ID = "transactionId"
     }
 
     init {
@@ -63,7 +63,7 @@ class NotificationHelper @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val formattedAmount = String.format("₹%,.2f", amount)
+        val formattedAmount = String.format("Rs. %,.2f", amount)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)

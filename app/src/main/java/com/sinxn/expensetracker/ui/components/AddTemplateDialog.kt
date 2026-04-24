@@ -41,7 +41,7 @@ fun AddTemplateDialog(
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                     supportingText = {
-                        Text("Use named groups: (?P<amount>...), (?P<merchant>...), (?P<account>...)")
+                        Text("Use named groups: (?<amount>...), (?<merchant>...), (?<account>...)")
                     }
                 )
             }

@@ -12,8 +12,8 @@
 
 ### Runtime Permission Handling
 All dangerous permissions are requested during the app's onboarding flow using the **Accompanist Permissions** library. The flow is:
-1. **Welcome Screen** → introduces the app.
-2. **Permissions Screen** → explains why each permission is needed and requests them via a single multi-permission dialog.
+1. **Welcome Screen** -> introduces the app.
+2. **Permissions Screen** -> explains why each permission is needed and requests them via a single multi-permission dialog.
 3. If the user **skips** permissions, they can proceed to the Dashboard, but a persistent warning banner is shown indicating that SMS tracking is disabled.
 4. The app checks for `RECEIVE_SMS` permission on every launch in `MainActivity`. If missing, the user is redirected to the onboarding flow.
 

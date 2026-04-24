@@ -16,9 +16,9 @@ data class ParsedSms(
  * Parses incoming SMS bodies against active regex templates.
  *
  * Each template's regex pattern is expected to contain named groups:
- *   - `amount`   → the transaction amount (digits, commas, decimals)
- *   - `merchant` → the merchant or recipient name
- *   - `account`  → (optional) the account number
+ *   - `amount`   -> the transaction amount (digits, commas, decimals)
+ *   - `merchant` -> the merchant or recipient name
+ *   - `account`  -> (optional) the account number
  */
 object SmsParser {
 
@@ -46,7 +46,7 @@ object SmsParser {
                     regexTemplateId = template.id.takeIf { it != 0L }
                 )
             } catch (_: Exception) {
-                // Malformed regex — skip this template
+                // Malformed regex: skip this template
                 continue
             }
         }

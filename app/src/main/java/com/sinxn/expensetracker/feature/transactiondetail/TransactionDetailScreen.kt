@@ -71,7 +71,7 @@ fun TransactionDetailScreen(
             ) {
                 // Core Info
                 Text(
-                    text = "₹${String.format(Locale.getDefault(), "%.2f", transaction.amount)}",
+                    text = "Rs. ${String.format(Locale.getDefault(), "%.2f", transaction.amount)}",
                     style = MaterialTheme.typography.displayLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary

@@ -129,7 +129,7 @@ fun SummaryCard(total: Double) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "₹${String.format(LocalLocale.current.platformLocale, "%.2f", total)}",
+                text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", total)}",
                 style = MaterialTheme.typography.displayMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -157,7 +157,7 @@ fun TransactionItem(
         },
         trailingContent = {
             Text(
-                text = "-₹${String.format(LocalLocale.current.platformLocale, "%.2f", transactionEntity.amount)}",
+                text = "-Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transactionEntity.amount)}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error
             )

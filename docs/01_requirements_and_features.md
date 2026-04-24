@@ -46,7 +46,7 @@
 ### 2.5 Historical SMS Import
 1. **Trigger**: During the onboarding flow (after template setup) or at any time from the **Settings** screen via the "Sync Existing Messages" button.
 2. **Setup**: The user can review active templates before scanning.
-3. **Selection**: User selects how many months of SMS history to scan (1–12 months via a slider).
+3. **Selection**: User selects how many months of SMS history to scan (1-12 months via a slider).
 4. **Action**: The app queries the device's SMS inbox (`content://sms/inbox`) using `ContentResolver`.
 5. **Parsing & Deduplication**:
    - Each message is tested against active Regex templates.

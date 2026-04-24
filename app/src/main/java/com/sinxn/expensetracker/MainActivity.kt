@@ -10,9 +10,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.navigation.compose.rememberNavController
+import com.sinxn.expensetracker.core.util.NotificationHelper
 import com.sinxn.expensetracker.ui.navigation.ExpenseTrackerNavHost
 import com.sinxn.expensetracker.ui.navigation.Screen
 import com.sinxn.expensetracker.ui.theme.ExpenseTrackerTheme
@@ -20,6 +25,8 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private var pendingTransactionNavigationId by mutableLongStateOf(NO_TRANSACTION_ID)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -38,8 +45,8 @@ class MainActivity : ComponentActivity() {
                     ) == PackageManager.PERMISSION_GRANTED
 
                     // Handle cold start intent
-                    val initialTransactionId = intent?.getLongExtra("transactionId", -1L) ?: -1L
-                    val startDestination = if (initialTransactionId != -1L) {
+                    val initialTransactionId = intent.getTransactionIdExtra()
+                    val startDestination = if (initialTransactionId != NO_TRANSACTION_ID) {
                         Screen.TransactionDetail.createRoute(initialTransactionId)
                     } else if (!hasSmsPermission) {
                         Screen.Welcome.route
@@ -51,6 +58,16 @@ class MainActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = startDestination
                     )
+
+                    LaunchedEffect(pendingTransactionNavigationId) {
+                        val transactionId = pendingTransactionNavigationId
+                        if (transactionId != NO_TRANSACTION_ID) {
+                            navController.navigate(Screen.TransactionDetail.createRoute(transactionId)) {
+                                launchSingleTop = true
+                            }
+                            pendingTransactionNavigationId = NO_TRANSACTION_ID
+                        }
+                    }
                 }
             }
         }
@@ -58,13 +75,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // Handle when the activity is already running but receives a new intent
-        val transactionId = intent.getLongExtra("transactionId", -1L)
-        // Note: For a robust implementation, we might need to expose the NavController
-        // or use a shared ViewModel to handle navigation events from outside the composable.
-        // For simplicity in this structure, if the app is already open and a new intent comes,
-        // it might be better handled via a SideEffect in a composable reacting to intent changes.
-        // A common pattern is to update a MutableState in the activity and pass it down.
-        // We will keep it simple for now, cold start is handled in onCreate.
+        setIntent(intent)
+        pendingTransactionNavigationId = intent.getTransactionIdExtra()
+    }
+
+    private fun Intent?.getTransactionIdExtra(): Long {
+        return this?.getLongExtra(NotificationHelper.EXTRA_TRANSACTION_ID, NO_TRANSACTION_ID)
+            ?: NO_TRANSACTION_ID
+    }
+
+    private companion object {
+        const val NO_TRANSACTION_ID = -1L
     }
 }

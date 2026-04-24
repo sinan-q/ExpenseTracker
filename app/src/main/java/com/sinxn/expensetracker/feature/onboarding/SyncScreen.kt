@@ -130,7 +130,7 @@ fun SyncScreen(
             } else if (uiState.isScanning) {
                 // --- Scanning State ---
                 Text(
-                    text = "Scanning Messages…",
+                    text = "Scanning Messages...",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary

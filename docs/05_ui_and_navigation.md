@@ -16,9 +16,9 @@ NavHost
 ```
 
 **Start Destination Logic** (in `MainActivity`):
-- If `RECEIVE_SMS` permission is **not** granted → `WelcomeScreen`
-- If an intent contains a `transactionId` extra → `TransactionDetailScreen` (deep link from notification)
-- Otherwise → `DashboardScreen`
+- If `RECEIVE_SMS` permission is **not** granted -> `WelcomeScreen`
+- If an intent contains a `transactionId` extra -> `TransactionDetailScreen` (deep link from notification)
+- Otherwise -> `DashboardScreen`
 
 ## 2. Screens Breakdown
 
@@ -27,7 +27,7 @@ NavHost
 
 **UI Components**:
 - App title and tagline ("Your private, offline-first expense manager").
-- "Get Started" button → navigates to `PermissionsScreen`.
+- "Get Started" button -> navigates to `PermissionsScreen`.
 
 ### 2.2 Permissions Screen (Onboarding)
 **Purpose**: Explain and request all required runtime permissions.
@@ -37,8 +37,8 @@ NavHost
 
 **UI Components**:
 - Explanation cards for each permission category (SMS, Location, Notifications).
-- "Grant Permissions" button → launches the system permission dialog.
-- "Skip for now" text button → proceeds to `TemplateSetupScreen` without permissions.
+- "Grant Permissions" button -> launches the system permission dialog.
+- "Skip for now" text button -> proceeds to `TemplateSetupScreen` without permissions.
 
 ### 2.3 Template Setup Screen (Onboarding)
 **Purpose**: Let the user review, toggle, and customize which bank/service regex templates are active before scanning their inbox.
@@ -66,15 +66,15 @@ NavHost
 - Amount selection accepts only numbers, commas, and dots.
 - Account number selection accepts only numbers and is captured as the exact selected text, so the template only matches messages for that account/card identifier.
 
-### 2.4 Sync Screen (Onboarding — Historical Import)
+### 2.4 Sync Screen (Onboarding - Historical Import)
 **Purpose**: Allow the user to import past expenses from their SMS inbox during the onboarding flow.
 
 **UI Components**:
 - **Selection State**:
   - Title: "Import History".
-  - Month slider (1–12 months) to choose how far back to scan.
-  - "Scan Inbox" button → starts the import.
-  - "Skip" text button → proceeds directly to Dashboard.
+  - Month slider (1-12 months) to choose how far back to scan.
+  - "Scan Inbox" button -> starts the import.
+  - "Skip" text button -> proceeds directly to Dashboard.
 - **Scanning State**:
   - `LinearProgressIndicator` showing progress (messages scanned / total).
   - Live count of matched expenses.
@@ -94,7 +94,7 @@ NavHost
     - Merchant Name
     - Account Name from matched template (if available)
     - Date and Time
-    - Amount (e.g., "-₹1,200")
+    - Amount (e.g., "-Rs. 1,200")
 
 ### 2.6 Transaction Detail / Edit Screen
 **Purpose**: To view the full details of a parsed transaction, add splitting notes, and attach receipt photos.
@@ -119,7 +119,7 @@ NavHost
   - **Add Photo Button**: Placeholder for future Camera/Gallery integration.
 
 ### 2.7 Settings / Regex Management Screen
-**Purpose**: To allow users to manage SMS parsing rules at any time — toggle, add new, or delete templates.
+**Purpose**: To allow users to manage SMS parsing rules at any time: toggle, add new, or delete templates.
 
 **UI Components**:
 - **Top App Bar**: Back button, Title "Settings".
@@ -132,6 +132,6 @@ NavHost
 
 When the `SmsReceiver` successfully parses an SMS, it fires a Notification:
 - **Title**: "New Expense Recorded"
-- **Body**: "₹1,200 paid to Starbucks"
+- **Body**: "Rs. 1,200 paid to Starbucks"
 - **Action / Intent**: A `PendingIntent` attached to the notification. When tapped, it launches `MainActivity` and passes `transactionId` as an Intent extra.
-- `MainActivity` intercepts this intent inside `onCreate`, reads the ID, and sets the `startDestination` to `TransactionDetailScreen` for that specific ID.
+- `MainActivity` reads this intent on cold start and sets the `startDestination` to `TransactionDetailScreen` for that specific ID. If the app is already open, `onNewIntent` updates Compose state and the existing `NavController` navigates to the transaction detail route.

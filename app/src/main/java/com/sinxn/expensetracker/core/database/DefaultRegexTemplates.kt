@@ -6,9 +6,9 @@ import com.sinxn.expensetracker.core.model.RegexTemplateEntity
  * Provides default regex templates that are pre-populated on first launch.
  *
  * Each regex pattern uses named groups:
- *   - (?<amount>...)   → the transaction amount
- *   - (?<merchant>...) → the merchant / recipient name
- *   - (?<account>...)  → the account number (last 4+ digits)
+ *   - (?<amount>...)   -> the transaction amount
+ *   - (?<merchant>...) -> the merchant / recipient name
+ *   - (?<account>...)  -> the account number (last 4+ digits)
  *
  * These are EXAMPLES. Edit or replace them to match your bank's SMS format.
  */
