@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -29,6 +30,9 @@ import androidx.compose.material.icons.filled.EditLocationAlt
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -209,147 +213,131 @@ fun TransactionDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                     .padding(paddingValues)
                     .padding(16.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Core Info
-                Text(
-                    text = "Rs. ${String.format(Locale.getDefault(), "%.2f", transaction.amount)}",
-                    style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = transaction.merchantName,
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                
-                val dateFormat = SimpleDateFormat("MMMM dd, yyyy 'at' hh:mm a", Locale.getDefault())
-                Text(
-                    text = dateFormat.format(Date(transaction.timestamp)),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (!transaction.accountNumber.isNullOrEmpty()) {
-                    Text(
-                        text = "Account: ${transaction.accountNumber}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                if (!transactionState!!.accountName.isNullOrEmpty()) {
-                    Text(
-                        text = "Account Name: ${transactionState!!.accountName}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Location Section
-                Row(
+                // Header Card
+                ElevatedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    colors = CardDefaults.elevatedCardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 ) {
-                    Text(
-                        text = "Location",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    TextButton(onClick = { showMapPicker = true }) {
-                        Icon(
-                            if (transaction.latitude != null) Icons.Default.EditLocationAlt
-                            else Icons.Default.MyLocation,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            if (transaction.latitude != null) "Edit Location"
-                            else "Add Location"
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (transaction.latitude != null && transaction.longitude != null) {
-                    val position = GeoPoint(transaction.latitude, transaction.longitude)
-
-                    AndroidView(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        factory = { ctx ->
-                            Configuration.getInstance().userAgentValue = ctx.packageName
-                            MapView(ctx).apply {
-                                setTileSource(TileSourceFactory.MAPNIK)
-                                setMultiTouchControls(false)
-                                controller.setZoom(15.0)
-                                controller.setCenter(position)
-                                // Disable scroll so parent Column scrolls instead
-                                setOnTouchListener { _, _ -> true }
-
-                                val marker = Marker(this)
-                                marker.position = position
-                                marker.title = transaction.merchantName
-                                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                overlays.add(marker)
-                            }
-                        },
-                        update = { mapView ->
-                            mapView.controller.setCenter(position)
-                            mapView.setOnClickListener { showMapPicker = true }
-                        }
-                    )
-
-                    if (!transaction.locationAddress.isNullOrEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.LocationOn,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = transaction.locationAddress,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(100.dp)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                RoundedCornerShape(12.dp)
-                            )
-                            .clickable { showMapPicker = true },
-                        contentAlignment = Alignment.Center
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Text(
+                            text = "Rs. ${String.format(Locale.getDefault(), "%.2f", transaction.amount)}",
+                            style = MaterialTheme.typography.displayMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.LocationOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Icon(Icons.Default.Store, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "Location not available",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium
+                                text = transaction.merchantName,
+                                style = MaterialTheme.typography.titleLarge
                             )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        val dateFormat = SimpleDateFormat("MMMM dd, yyyy 'at' hh:mm a", Locale.getDefault())
+                        Text(
+                            text = dateFormat.format(Date(transaction.timestamp)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        )
+                    }
+                }
+
+                // Account Details Card
+                if (!transaction.accountNumber.isNullOrEmpty() || !transactionState!!.accountName.isNullOrEmpty()) {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        ListItem(
+                            headlineContent = { Text(transactionState!!.accountName ?: "Unknown Account") },
+                            supportingContent = transaction.accountNumber?.let { { Text(it) } },
+                            leadingContent = {
+                                Icon(Icons.Default.AccountBalance, contentDescription = null)
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        )
+                    }
+                }
+
+                // Location Card
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column {
+                        ListItem(
+                            headlineContent = { Text("Location") },
+                            leadingContent = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                            trailingContent = {
+                                IconButton(onClick = { showMapPicker = true }) {
+                                    Icon(
+                                        if (transaction.latitude != null) Icons.Default.EditLocationAlt else Icons.Default.MyLocation,
+                                        contentDescription = "Edit Location"
+                                    )
+                                }
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        )
+                        
+                        if (transaction.latitude != null && transaction.longitude != null) {
+                            val position = GeoPoint(transaction.latitude, transaction.longitude)
+                            AndroidView(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(180.dp),
+                                factory = { ctx ->
+                                    Configuration.getInstance().userAgentValue = ctx.packageName
+                                    MapView(ctx).apply {
+                                        setTileSource(TileSourceFactory.MAPNIK)
+                                        setMultiTouchControls(false)
+                                        controller.setZoom(15.0)
+                                        controller.setCenter(position)
+                                        setOnTouchListener { _, _ -> true }
+
+                                        val marker = Marker(this)
+                                        marker.position = position
+                                        marker.title = transaction.merchantName
+                                        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                        overlays.add(marker)
+                                    }
+                                },
+                                update = { mapView ->
+                                    mapView.controller.setCenter(position)
+                                    mapView.setOnClickListener { showMapPicker = true }
+                                }
+                            )
+                            if (!transaction.locationAddress.isNullOrEmpty()) {
+                                Text(
+                                    text = transaction.locationAddress,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(100.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                    .clickable { showMapPicker = true },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.LocationOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Location not available", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                     }
                 }
@@ -368,70 +356,78 @@ fun TransactionDetailScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Notes Section
-                Text(
-                    text = "Notes",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = notesText,
-                    onValueChange = { notesText = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    placeholder = { Text("Add details like 'Dinner split 3 ways'") }
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = { viewModel.updateNotes(notesText) },
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Text("Save Notes")
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Receipts
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Receipts",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    IconButton(onClick = { showPhotoOptions = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Photo")
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (images.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(100.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("No photos attached", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                } else {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(images) { image ->
-                            ReceiptImageThumbnail(
-                                imagePath = image.imagePath,
-                                onClick = { fullscreenImage = image }
+                // Notes Card
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Notes, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Notes", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextField(
+                            value = notesText,
+                            onValueChange = { notesText = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 3,
+                            placeholder = { Text("Add details like 'Dinner split 3 ways'") },
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
                             )
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextButton(
+                            onClick = { viewModel.updateNotes(notesText) },
+                            modifier = Modifier.align(Alignment.End)
+                        ) {
+                            Text("Save Notes")
+                        }
+                    }
+                }
+
+                // Receipts Card
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(vertical = 16.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        ) {
+                            Icon(Icons.Default.Receipt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Receipts", style = MaterialTheme.typography.titleMedium)
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .size(100.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                        .clickable { showPhotoOptions = true },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(Icons.Default.Add, contentDescription = "Add Photo", tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text("Add Photo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+                            items(images) { image ->
+                                ReceiptImageThumbnail(
+                                    imagePath = image.imagePath,
+                                    onClick = { fullscreenImage = image }
+                                )
+                            }
                         }
                     }
                 }
