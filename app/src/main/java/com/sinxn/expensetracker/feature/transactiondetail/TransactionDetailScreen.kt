@@ -18,11 +18,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EditLocationAlt
+import androidx.compose.material.icons.filled.LocationOff
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,11 +43,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sinxn.expensetracker.core.model.TransactionImageEntity
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -59,6 +71,7 @@ fun TransactionDetailScreen(
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var fullscreenImage by remember { mutableStateOf<TransactionImageEntity?>(null) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showMapPicker by remember { mutableStateOf(false) }
 
     val pickPhotoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -198,6 +211,7 @@ fun TransactionDetailScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(16.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
                 // Core Info
                 Text(
@@ -232,6 +246,125 @@ fun TransactionDetailScreen(
                         text = "Account Name: ${transactionState!!.accountName}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Location Section
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Location",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    TextButton(onClick = { showMapPicker = true }) {
+                        Icon(
+                            if (transaction.latitude != null) Icons.Default.EditLocationAlt
+                            else Icons.Default.MyLocation,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            if (transaction.latitude != null) "Edit Location"
+                            else "Add Location"
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (transaction.latitude != null && transaction.longitude != null) {
+                    val position = GeoPoint(transaction.latitude, transaction.longitude)
+
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        factory = { ctx ->
+                            Configuration.getInstance().userAgentValue = ctx.packageName
+                            MapView(ctx).apply {
+                                setTileSource(TileSourceFactory.MAPNIK)
+                                setMultiTouchControls(false)
+                                controller.setZoom(15.0)
+                                controller.setCenter(position)
+                                // Disable scroll so parent Column scrolls instead
+                                setOnTouchListener { _, _ -> true }
+
+                                val marker = Marker(this)
+                                marker.position = position
+                                marker.title = transaction.merchantName
+                                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                overlays.add(marker)
+                            }
+                        },
+                        update = { mapView ->
+                            mapView.controller.setCenter(position)
+                            mapView.setOnClickListener { showMapPicker = true }
+                        }
+                    )
+
+                    if (!transaction.locationAddress.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.LocationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = transaction.locationAddress,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(100.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .clickable { showMapPicker = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.LocationOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "Location not available",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+
+                // Fullscreen map picker
+                if (showMapPicker) {
+                    FullscreenMapPicker(
+                        initialLatitude = transaction.latitude,
+                        initialLongitude = transaction.longitude,
+                        merchantName = transaction.merchantName,
+                        onConfirm = { lat, lng ->
+                            viewModel.updateLocation(lat, lng)
+                            showMapPicker = false
+                        },
+                        onDismiss = { showMapPicker = false }
                     )
                 }
 
@@ -436,6 +569,129 @@ private fun FullscreenImageViewer(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FullscreenMapPicker(
+    initialLatitude: Double?,
+    initialLongitude: Double?,
+    merchantName: String,
+    onConfirm: (Double, Double) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val hasInitial = initialLatitude != null && initialLongitude != null
+    val defaultPoint = if (hasInitial) GeoPoint(initialLatitude!!, initialLongitude!!) else GeoPoint(20.5937, 78.9629)
+    val defaultZoom = if (hasInitial) 15.0 else 5.0
+
+    var selectedLat by remember { mutableStateOf(initialLatitude) }
+    var selectedLng by remember { mutableStateOf(initialLongitude) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(if (hasInitial) "Edit Location" else "Set Location")
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Default.Close, contentDescription = "Close")
+                        }
+                    },
+                    actions = {
+                        TextButton(
+                            onClick = {
+                                if (selectedLat != null && selectedLng != null) {
+                                    onConfirm(selectedLat!!, selectedLng!!)
+                                }
+                            },
+                            enabled = selectedLat != null && selectedLng != null
+                        ) {
+                            Text("Confirm")
+                        }
+                    }
+                )
+            }
+        ) { paddingValues ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        Configuration.getInstance().userAgentValue = ctx.packageName
+                        MapView(ctx).apply {
+                            setTileSource(TileSourceFactory.MAPNIK)
+                            setMultiTouchControls(true)
+                            controller.setZoom(defaultZoom)
+                            controller.setCenter(defaultPoint)
+
+                            // Add initial marker if editing
+                            if (hasInitial) {
+                                val marker = Marker(this)
+                                marker.position = defaultPoint
+                                marker.title = merchantName
+                                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                overlays.add(marker)
+                            }
+
+                            // Tap to place/move marker
+                            val mapEventsOverlay = object : org.osmdroid.views.overlay.Overlay() {
+                                override fun onSingleTapConfirmed(
+                                    e: android.view.MotionEvent?,
+                                    mapView: MapView?
+                                ): Boolean {
+                                    if (e == null || mapView == null) return false
+                                    val projection = mapView.projection
+                                    val geoPoint = projection.fromPixels(e.x.toInt(), e.y.toInt()) as GeoPoint
+
+                                    selectedLat = geoPoint.latitude
+                                    selectedLng = geoPoint.longitude
+
+                                    // Remove old markers and add new one
+                                    mapView.overlays.removeAll { it is Marker }
+                                    val marker = Marker(mapView)
+                                    marker.position = geoPoint
+                                    marker.title = merchantName
+                                    marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                    mapView.overlays.add(marker)
+                                    mapView.invalidate()
+                                    return true
+                                }
+                            }
+                            overlays.add(0, mapEventsOverlay)
+                        }
+                    }
+                )
+
+                // Hint text at the bottom
+                if (selectedLat == null) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.inverseSurface,
+                        tonalElevation = 4.dp
+                    ) {
+                        Text(
+                            text = "Tap on the map to set location",
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.inverseOnSurface
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun decodeReceiptThumbnail(imagePath: String): Bitmap? {
     val bounds = BitmapFactory.Options().apply {
         inJustDecodeBounds = true
@@ -468,4 +724,3 @@ private fun calculateInSampleSize(
 
     return inSampleSize
 }
-

@@ -2,8 +2,8 @@
 
 ## 1. App Overview
 **Name**: Expense Tracker
-**Purpose**: An offline-first, private Android application that automatically tracks expenses by reading bank/UPI transaction SMS messages. It enriches these transactions with geographical location data, allows users to add notes (e.g., for bill splitting), and attach photos (e.g., bills/receipts).
-**Network**: Completely offline. No internet permission required. All data remains on the device.
+**Purpose**: A privacy-focused Android application that automatically tracks expenses by reading bank/UPI transaction SMS messages. It enriches these transactions with geographical location data displayed on an interactive OpenStreetMap view, allows users to add notes (e.g., for bill splitting), and attach photos (e.g., bills/receipts).
+**Network**: Requires internet access for loading OpenStreetMap tiles. All transaction data remains on the device. No API key or billing account is required.
 
 ## 2. Core User Workflows
 
@@ -23,7 +23,7 @@
 ### 2.2 Transaction Review & Enrichment
 1. **Trigger**: User taps the new expense notification or opens the app.
 2. **Action**: The app opens the Transaction Details / Edit screen.
-3. **Review**: The user can see the parsed amount, merchant, account number, current account name from the matched template, and location map/address.
+3. **Review**: The user can see the parsed amount, merchant, account number, current account name from the matched template, and an interactive OpenStreetMap view pinpointing the transaction location.
 4. **Enrichment**: 
    - **Notes**: User can add simple text notes (e.g., "Dinner with Alex and Sam, split 3 ways").
    - **Photos**: User can capture a photo of the physical bill with the system camera app or pick one with Android's system Photo Picker. The image is copied to the app's internal storage for persistence.
@@ -62,6 +62,7 @@
 - Historical SMS inbox scanning via `ContentResolver` (Onboarding & Settings).
 - Database-backed Regex templates (Hybrid approach: default templates shipped with the app + user-configurable UI).
 - Background location fetching (utilizing `ACCESS_BACKGROUND_LOCATION`).
+- OpenStreetMap (via osmdroid) for displaying transaction locations on an interactive map.
 - Local SQLite database (Room) for data persistence.
 - Internal storage management for attached images.
 - Simple text notes for transaction details.
@@ -83,4 +84,5 @@
   - `ACCESS_FINE_LOCATION`
   - `ACCESS_BACKGROUND_LOCATION`
   - `POST_NOTIFICATIONS` (Android 13+)
+  - `INTERNET` (for loading OpenStreetMap tiles)
 - Receipt photos use Android system intents/APIs: Photo Picker for existing images and camera capture through a `FileProvider` temporary URI. No broad storage/gallery permission is required.

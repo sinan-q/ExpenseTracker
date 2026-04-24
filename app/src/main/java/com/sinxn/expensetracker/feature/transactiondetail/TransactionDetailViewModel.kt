@@ -116,4 +116,16 @@ class TransactionDetailViewModel @Inject constructor(
             }
         }
     }
+
+    fun updateLocation(latitude: Double, longitude: Double) {
+        viewModelScope.launch {
+            val currentTxn = _transactionState.value?.transaction
+            if (currentTxn != null) {
+                transactionRepository.updateTransaction(
+                    currentTxn.copy(latitude = latitude, longitude = longitude)
+                )
+                _events.emit("Location updated.")
+            }
+        }
+    }
 }

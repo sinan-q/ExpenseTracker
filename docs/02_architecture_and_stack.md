@@ -11,6 +11,7 @@ The application will utilize modern Android development practices, ensuring long
 - **Asynchronous Programming**: Kotlin Coroutines and Flow
 - **Navigation**: Jetpack Compose Navigation
 - **Permissions UI**: Accompanist Permissions
+- **Maps**: OpenStreetMap (osmdroid)
 
 ## 2. Project Structure
 To keep the codebase scalable and maintainable, the project will follow a feature-based structure similar to the established `MyMoney` app template.
@@ -59,7 +60,7 @@ com.example.expensetracker
 - Scans the device's SMS inbox using `ContentResolver` against active Regex templates.
 - Batch-inserts matched transactions into the Room database.
 - Reports progress via a callback for UI updates.
-- Only used during the initial onboarding flow.
+- Available during onboarding and from the Settings screen.
 
 ### 3.5 ViewModels
 - `DashboardViewModel`: Observes the `Flow` of transactions, calculates totals, and exposes UI state to the Dashboard screen.
