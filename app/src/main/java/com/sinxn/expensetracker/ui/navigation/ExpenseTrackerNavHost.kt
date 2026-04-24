@@ -13,6 +13,7 @@ import com.sinxn.expensetracker.feature.onboarding.SyncScreen
 import com.sinxn.expensetracker.feature.onboarding.TemplateSetupScreen
 import com.sinxn.expensetracker.feature.onboarding.WelcomeScreen
 import com.sinxn.expensetracker.feature.settings.SettingsScreen
+import com.sinxn.expensetracker.feature.templatebuilder.TemplateBuilderScreen
 import com.sinxn.expensetracker.feature.transactiondetail.TransactionDetailScreen
 
 @Composable
@@ -49,6 +50,17 @@ fun ExpenseTrackerNavHost(
                 onNavigateNext = {
                     navController.navigate(Screen.Sync.route)
                 },
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToTemplateBuilder = {
+                    navController.navigate(Screen.TemplateBuilder.route)
+                }
+            )
+        }
+
+        composable(route = Screen.TemplateBuilder.route) {
+            TemplateBuilderScreen(
                 onNavigateBack = {
                     navController.popBackStack()
                 }
@@ -91,6 +103,9 @@ fun ExpenseTrackerNavHost(
                 },
                 onNavigateToSync = {
                     navController.navigate(Screen.Sync.route)
+                },
+                onNavigateToTemplateBuilder = {
+                    navController.navigate(Screen.TemplateBuilder.route)
                 }
             )
         }

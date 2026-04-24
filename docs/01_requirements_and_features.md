@@ -35,6 +35,7 @@
 3. **Customization**: The user can:
    - Toggle templates on/off to control which banks are actively tracked.
    - Add new custom templates for unsupported banks via a dialog (bank name + regex pattern).
+   - Create a template from a pasted sample SMS by selecting the amount, merchant, and optional exact account number.
    - Delete templates they no longer need.
 
 ### 2.4 Dashboard and History

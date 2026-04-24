@@ -4,6 +4,7 @@ sealed class Screen(val route: String) {
     object Welcome : Screen("welcome")
     object Permissions : Screen("permissions")
     object TemplateSetup : Screen("template_setup")
+    object TemplateBuilder : Screen("template_builder")
     object Sync : Screen("sync")
     object Dashboard : Screen("dashboard")
     object Settings : Screen("settings")

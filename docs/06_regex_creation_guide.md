@@ -11,7 +11,53 @@ The standard group names supported by the app are:
 *   `(?<merchant>...)` : **(Optional)** Extracts the name of the entity being paid.
 *   `(?<account>...)` : **(Optional)** Extracts the account identifier (e.g., the last 4 digits of a card or account).
 
-## 2. Walkthrough Example
+## 2. Template Builder From Sample SMS
+
+Users can create a regex template without manually writing regex:
+1. Paste a real sample SMS.
+2. Select the amount text and tap **Amount**.
+3. Select the merchant text and tap **Merchant**.
+4. Optionally select the exact account/card identifier and tap **Account number exact**.
+5. Review the generated regex and parsed preview.
+6. Save the template.
+
+The builder is deterministic and offline. It does not use AI or ML. It uses the text before and after each selected field as anchors, then inserts the named capture groups required by the parser.
+
+### Builder Rules and Edge Cases
+
+#### Amounts below and above 1000
+If the user selects `999`, later SMS messages may contain `1000`, `1,000`, `1000.50`, or `1,000.50`. The builder therefore uses:
+
+```regex
+(?<amount>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)
+```
+
+This supports plain amounts, Western comma grouping, Indian comma grouping, and optional paise/decimal values. The parser removes commas before converting the amount to a number.
+
+#### Exact account matching
+The account selection is intentionally exact. If the user selects `5309`, the generated regex contains:
+
+```regex
+(?<account>5309)
+```
+
+This prevents a template built for one account/card from matching another account/card. If the SMS contains masked text such as `XX5309`, select only `5309` when the app should store the last four digits, or select `XX5309` when the full masked token must be matched exactly.
+
+#### Merchant names and spacing
+Merchant names can vary in length and may contain spaces in later messages even if the sample did not. The builder captures merchant text lazily between the surrounding anchors:
+
+```regex
+(?<merchant>.*?)
+```
+
+For example, a sample merchant `GOOGLEINDI` can still match `GOOGLE INDI` if the text before and after the merchant stays stable. The preview should always be checked before saving.
+
+#### Surrounding text
+The builder escapes fixed surrounding text, turns whitespace into `\s+`, and generalizes digit runs outside selected fields into `\d+`. This helps with dates, times, reference numbers, and line breaks that change from SMS to SMS.
+
+The generated regex may still need manual editing when the bank changes sentence order, uses different labels for the same field, or moves the merchant/amount into a different part of the message.
+
+## 3. Walkthrough Example
 
 Let's use the following real-world SMS as an example:
 
@@ -32,14 +78,14 @@ Not you? SMS BLOCK 5309 to 919951860002
 ### Step 1: Extracting the Amount
 First, we look for the indicator that money was spent. In this case, it's `Spent INR`.
 *   Pattern to match the prefix: `Spent INR\s+`
-*   Pattern to capture the amount (handling possible decimals): `(?<amount>\d+(?:\.\d{1,2})?)`
-*   **Combined:** `Spent INR\s+(?<amount>\d+(?:\.\d{1,2})?)`
+*   Pattern to capture the amount (handling commas and possible decimals): `(?<amount>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)`
+*   **Combined:** `Spent INR\s+(?<amount>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)`
 
 ### Step 2: Bridging to the Account Info
 Bank messages often contain newlines or variable spacing. We use `[\s\S]*?` to lazily skip over any characters (including newlines) until we find the account identifier.
 *   Pattern to skip to the card info: `[\s\S]*?Card no\.\s+[xX]+`
-*   Pattern to capture the account digits: `(?<account>\d+)`
-*   **Combined:** `[\s\S]*?Card no\.\s+[xX]+(?<account>\d+)`
+*   Pattern to capture the exact selected account digits: `(?<account>5309)`
+*   **Combined:** `[\s\S]*?Card no\.\s+[xX]+(?<account>5309)`
 
 ### Step 3: Bridging to the Merchant
 Next, we need to skip the date and time line to reach the merchant name.
@@ -52,15 +98,15 @@ Next, we need to skip the date and time line to reach the merchant name.
 Putting it all together, our complete regex template looks like this:
 
 ```regex
-Spent INR\s+(?<amount>\d+(?:\.\d{1,2})?)[\s\S]*?Card no\.\s+[xX]+(?<account>\d+)[\s\S]*?\d{2}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+[A-Z]+\s+(?<merchant>.*?)\s+Avl Limit
+Spent INR\s+(?<amount>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)[\s\S]*?Card no\.\s+[xX]+(?<account>5309)[\s\S]*?\d{2}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+[A-Z]+\s+(?<merchant>.*?)\s+Avl Limit
 ```
 
-## 3. Best Practices & Tips
+## 4. Best Practices & Tips
 
 ### 1. Make it robust with amounts
 Financial amounts often have commas for thousands (e.g., `1,999.00`). A safer amount capture group is:
 ```regex
-(?<amount>[\d,]+(?:\.\d{1,2})?)
+(?<amount>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)
 ```
 
 ### 2. Handle Multiline Messages Safely
@@ -74,9 +120,9 @@ Example: `(?i)spent inr\s+(?<amount>...)`
 
 ### 4. Non-Capturing Groups
 When grouping conditions that you don't need to save, use `(?:...)` instead of `(...)`.
-For example, to match either "Rs." or "INR" without saving it as a capture group: `(?:Rs\.|INR)\s*(?<amount>[\d,]+)`
+For example, to match either "Rs." or "INR" without saving it as a capture group: `(?:Rs\.|INR)\s*(?<amount>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)`
 
-## 4. Testing Your Regex
+## 5. Testing Your Regex
 Before adding a regex template to the app, it is highly recommended to test it using an online tool like **[Regex101](https://regex101.com/)**.
 1.  Paste your sample SMS into the "Test String" box.
 2.  Paste your Regex into the "Regular Expression" box.

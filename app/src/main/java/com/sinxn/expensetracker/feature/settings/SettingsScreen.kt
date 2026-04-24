@@ -4,9 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ import com.sinxn.expensetracker.ui.components.RegexTemplateCard
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToSync: () -> Unit,
+    onNavigateToTemplateBuilder: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
@@ -92,6 +94,19 @@ fun SettingsScreen(
             
             Spacer(modifier = Modifier.height(16.dp))
             
+            FilledTonalButton(
+                onClick = onNavigateToTemplateBuilder,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                Icon(Icons.Default.AutoFixHigh, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Create Template From Sample SMS")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             FilledTonalButton(
                 onClick = onNavigateToSync,
                 modifier = Modifier
