@@ -2,7 +2,7 @@ package com.sinxn.expensetracker.feature.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sinxn.expensetracker.core.model.TransactionEntity
+import com.sinxn.expensetracker.core.model.TransactionWithAccountName
 import com.sinxn.expensetracker.core.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,7 +17,7 @@ class DashboardViewModel @Inject constructor(
     transactionRepository: TransactionRepository
 ) : ViewModel() {
 
-    val transactions: StateFlow<List<TransactionEntity>> = transactionRepository.getAllTransactions()
+    val transactions: StateFlow<List<TransactionWithAccountName>> = transactionRepository.getAllTransactionsWithAccountNames()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

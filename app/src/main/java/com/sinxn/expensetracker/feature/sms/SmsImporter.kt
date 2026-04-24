@@ -75,6 +75,7 @@ class SmsImporter @Inject constructor(
                         amount = parsed.amount,
                         merchantName = parsed.merchantName,
                         accountNumber = parsed.accountNumber,
+                        regexTemplateId = parsed.regexTemplateId,
                         timestamp = date,
                         rawSmsBody = body,
                         isReviewed = true // Historical imports are considered "reviewed"

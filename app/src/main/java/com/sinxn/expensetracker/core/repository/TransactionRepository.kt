@@ -3,6 +3,7 @@ package com.sinxn.expensetracker.core.repository
 import com.sinxn.expensetracker.core.database.dao.TransactionDao
 import com.sinxn.expensetracker.core.model.TransactionEntity
 import com.sinxn.expensetracker.core.model.TransactionImageEntity
+import com.sinxn.expensetracker.core.model.TransactionWithAccountName
 import com.sinxn.expensetracker.core.model.TransactionWithImages
 import com.sinxn.expensetracker.core.util.ImageStorageManager
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,10 @@ class TransactionRepository @Inject constructor(
 
     fun getAllTransactions(): Flow<List<TransactionEntity>> {
         return transactionDao.getAllTransactions()
+    }
+
+    fun getAllTransactionsWithAccountNames(): Flow<List<TransactionWithAccountName>> {
+        return transactionDao.getAllTransactionsWithAccountNames()
     }
 
     fun getTransactionsByDateRange(start: Long, end: Long): Flow<List<TransactionEntity>> {

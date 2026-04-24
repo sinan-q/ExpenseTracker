@@ -8,7 +8,8 @@ import com.sinxn.expensetracker.core.model.RegexTemplateEntity
 data class ParsedSms(
     val amount: Double,
     val merchantName: String,
-    val accountNumber: String? = null
+    val accountNumber: String? = null,
+    val regexTemplateId: Long? = null
 )
 
 /**
@@ -41,7 +42,8 @@ object SmsParser {
                 return ParsedSms(
                     amount = amount,
                     merchantName = merchantStr,
-                    accountNumber = accountStr
+                    accountNumber = accountStr,
+                    regexTemplateId = template.id.takeIf { it != 0L }
                 )
             } catch (_: Exception) {
                 // Malformed regex — skip this template

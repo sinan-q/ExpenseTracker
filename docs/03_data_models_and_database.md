@@ -30,6 +30,7 @@ data class TransactionEntity(
     val amount: Double,
     val merchantName: String,
     val accountNumber: String? = null,
+    val regexTemplateId: Long? = null, // References the matched RegexTemplateEntity; account name is resolved from the template
     val timestamp: Long, // Epoch millis
     val rawSmsBody: String, // Kept for debugging/re-parsing later if needed
     

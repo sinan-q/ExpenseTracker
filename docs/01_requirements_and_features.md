@@ -14,6 +14,7 @@
    - Amount
    - Merchant Name / Recipient
    - Account Number (optional)
+   - Account Name (resolved from the matched regex template)
    - Date and Time
 4. **Location Tagging**: The app attempts to fetch the device's current location (or last known location) in the background to tag where the transaction occurred.
 5. **Storage**: The parsed data and location are saved to the local Room database.
@@ -22,7 +23,7 @@
 ### 2.2 Transaction Review & Enrichment
 1. **Trigger**: User taps the new expense notification or opens the app.
 2. **Action**: The app opens the Transaction Details / Edit screen.
-3. **Review**: The user can see the parsed amount, merchant, account number, and location map/address.
+3. **Review**: The user can see the parsed amount, merchant, account number, current account name from the matched template, and location map/address.
 4. **Enrichment**: 
    - **Notes**: User can add simple text notes (e.g., "Dinner with Alex and Sam, split 3 ways").
    - **Photos**: User can capture a photo of the physical bill or pick from the gallery. The image is saved to the app's internal storage for persistency.
@@ -41,22 +42,23 @@
 - **History List**: A chronologically ordered list of all transactions.
 - **Filtering**: Ability to filter or search transactions by notes, merchant, or date.
 
-### 2.5 Historical SMS Import (First Launch)
-1. **Trigger**: During the onboarding flow, after permissions and template setup are completed.
-2. **Template Setup**: Before scanning, the user is shown a Template Setup screen where they can review which banks/services to track, toggle them, or add custom ones.
+### 2.5 Historical SMS Import
+1. **Trigger**: During the onboarding flow (after template setup) or at any time from the **Settings** screen via the "Sync Existing Messages" button.
+2. **Setup**: The user can review active templates before scanning.
 3. **Selection**: User selects how many months of SMS history to scan (1–12 months via a slider).
 4. **Action**: The app queries the device's SMS inbox (`content://sms/inbox`) using `ContentResolver`.
-5. **Parsing**: Each message is tested against active Regex templates to identify bank/UPI transactions.
-6. **Storage**: Matched transactions are batch-inserted into the Room database (marked as `isReviewed = true`).
+5. **Parsing & Deduplication**:
+   - Each message is tested against active Regex templates.
+   - **Idempotent Sync**: The app uses the native SMS `_id` as a unique identifier (`smsId`). If a transaction with the same `smsId` already exists in the database, it is **ignored**. This prevents duplicates and ensures that user-enriched data (notes, photos) is never overwritten by a re-sync.
+6. **Storage**: New matched transactions are inserted into the Room database (marked as `isReviewed = true`).
 7. **Progress**: A progress indicator shows the scan status (messages scanned / total, expenses found).
-8. **Result**: A summary screen shows how many expenses were imported before navigating to the Dashboard.
-9. **Note**: This import only runs during the initial onboarding flow. It is not available as a recurring feature.
+8. **Result**: A summary screen shows how many new expenses were imported.
 
 ## 3. Scope and Limitations
 
 ### In-Scope
 - SMS reading via `BroadcastReceiver`.
-- Historical SMS inbox scanning via `ContentResolver` (first launch only).
+- Historical SMS inbox scanning via `ContentResolver` (Onboarding & Settings).
 - Database-backed Regex templates (Hybrid approach: default templates shipped with the app + user-configurable UI).
 - Background location fetching (utilizing `ACCESS_BACKGROUND_LOCATION`).
 - Local SQLite database (Room) for data persistence.

@@ -17,7 +17,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
-import com.sinxn.expensetracker.core.model.TransactionEntity
+import com.sinxn.expensetracker.core.model.TransactionWithAccountName
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -99,7 +99,7 @@ fun DashboardScreen(
                 items(transactions) { transaction ->
                     TransactionItem(
                         transaction = transaction,
-                        onClick = { onNavigateToTransactionDetail(transaction.id) }
+                        onClick = { onNavigateToTransactionDetail(transaction.transaction.id) }
                     )
                 }
             }
@@ -140,18 +140,24 @@ fun SummaryCard(total: Double) {
 
 @Composable
 fun TransactionItem(
-    transaction: TransactionEntity,
+    transaction: TransactionWithAccountName,
     onClick: () -> Unit
 ) {
+    val transactionEntity = transaction.transaction
     val dateFormat = SimpleDateFormat("MMM dd, yyyy HH:mm", LocalLocale.current.platformLocale)
-    val dateString = dateFormat.format(Date(transaction.timestamp))
+    val dateString = dateFormat.format(Date(transactionEntity.timestamp))
 
     ListItem(
-        headlineContent = { Text(transaction.merchantName, fontWeight = FontWeight.SemiBold) },
-        supportingContent = { Text(dateString) },
+        headlineContent = { Text(transactionEntity.merchantName, fontWeight = FontWeight.SemiBold) },
+        supportingContent = {
+            Text(
+                listOfNotNull(transaction.accountName, dateString)
+                    .joinToString(" - ")
+            )
+        },
         trailingContent = {
             Text(
-                text = "-₹${String.format(LocalLocale.current.platformLocale, "%.2f", transaction.amount)}",
+                text = "-₹${String.format(LocalLocale.current.platformLocale, "%.2f", transactionEntity.amount)}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error
             )
@@ -160,4 +166,3 @@ fun TransactionItem(
     )
     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 }
-

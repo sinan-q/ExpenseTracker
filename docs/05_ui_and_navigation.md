@@ -75,6 +75,7 @@ NavHost
 - **Transaction List**: A lazy column displaying transaction items.
   - **List Item**: 
     - Merchant Name
+    - Account Name from matched template (if available)
     - Date and Time
     - Amount (e.g., "-₹1,200")
 
@@ -91,6 +92,7 @@ NavHost
   - Amount (Large Text, primary color)
   - Merchant Name
   - Account Number (if available)
+  - Account Name from matched template (if available)
   - Date and Time
 - **Notes Section**:
   - **Notes Text Field**: A multi-line `OutlinedTextField` for adding details.
@@ -116,4 +118,3 @@ When the `SmsReceiver` successfully parses an SMS, it fires a Notification:
 - **Body**: "₹1,200 paid to Starbucks"
 - **Action / Intent**: A `PendingIntent` attached to the notification. When tapped, it launches `MainActivity` and passes `transactionId` as an Intent extra.
 - `MainActivity` intercepts this intent inside `onCreate`, reads the ID, and sets the `startDestination` to `TransactionDetailScreen` for that specific ID.
-

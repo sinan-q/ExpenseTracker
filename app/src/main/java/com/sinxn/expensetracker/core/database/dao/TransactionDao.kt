@@ -9,6 +9,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.sinxn.expensetracker.core.model.TransactionEntity
 import com.sinxn.expensetracker.core.model.TransactionImageEntity
+import com.sinxn.expensetracker.core.model.TransactionWithAccountName
 import com.sinxn.expensetracker.core.model.TransactionWithImages
 import kotlinx.coroutines.flow.Flow
 
@@ -28,11 +29,28 @@ interface TransactionDao {
     suspend fun deleteTransaction(transaction: TransactionEntity)
 
     @Transaction
-    @Query("SELECT * FROM transactions WHERE id = :id")
+    @Query(
+        """
+        SELECT transactions.*, regex_templates.bankName AS accountName
+        FROM transactions
+        LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
+        WHERE transactions.id = :id
+        """
+    )
     fun getTransactionById(id: Long): Flow<TransactionWithImages>
 
     @Query("SELECT * FROM transactions ORDER BY timestamp DESC")
     fun getAllTransactions(): Flow<List<TransactionEntity>>
+
+    @Query(
+        """
+        SELECT transactions.*, regex_templates.bankName AS accountName
+        FROM transactions
+        LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
+        ORDER BY transactions.timestamp DESC
+        """
+    )
+    fun getAllTransactionsWithAccountNames(): Flow<List<TransactionWithAccountName>>
 
     @Query("SELECT * FROM transactions WHERE timestamp BETWEEN :start AND :end ORDER BY timestamp DESC")
     fun getTransactionsByDateRange(start: Long, end: Long): Flow<List<TransactionEntity>>

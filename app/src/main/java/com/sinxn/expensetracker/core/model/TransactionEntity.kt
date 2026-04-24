@@ -1,11 +1,24 @@
 package com.sinxn.expensetracker.core.model
 
 import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "transactions",
-    indices = [androidx.room.Index(value = ["smsId"], unique = true)]
+    foreignKeys = [
+        ForeignKey(
+            entity = RegexTemplateEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["regexTemplateId"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [
+        Index(value = ["smsId"], unique = true),
+        Index(value = ["regexTemplateId"])
+    ]
 )
 data class TransactionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -15,6 +28,7 @@ data class TransactionEntity(
     val amount: Double,
     val merchantName: String,
     val accountNumber: String? = null,
+    val regexTemplateId: Long? = null,
     val timestamp: Long, // Epoch millis
     val rawSmsBody: String, // Kept for debugging/re-parsing later if needed
 

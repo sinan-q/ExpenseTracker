@@ -58,6 +58,7 @@ class SmsReceiver : BroadcastReceiver() {
                     amount = parsed.amount,
                     merchantName = parsed.merchantName,
                     accountNumber = parsed.accountNumber,
+                    regexTemplateId = parsed.regexTemplateId,
                     timestamp = System.currentTimeMillis(),
                     rawSmsBody = smsBody,
                     latitude = location?.latitude,

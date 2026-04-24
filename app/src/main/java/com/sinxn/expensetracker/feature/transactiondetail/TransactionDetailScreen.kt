@@ -97,6 +97,14 @@ fun TransactionDetailScreen(
                     )
                 }
 
+                if (!transactionState!!.accountName.isNullOrEmpty()) {
+                    Text(
+                        text = "Account Name: ${transactionState!!.accountName}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(24.dp))
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(24.dp))
