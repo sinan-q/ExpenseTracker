@@ -115,6 +115,21 @@ class SplitManagementViewModel @Inject constructor(
         }
     }
 
+    fun addMeMember() {
+        if (_members.value.any { it.contactId == TransactionSplitEntity.ME_CONTACT_ID }) return
+
+        _members.update { current ->
+            current + SplitMember(
+                contactId = TransactionSplitEntity.ME_CONTACT_ID,
+                firstName = "Me",
+                amount = 0.0
+            )
+        }
+        if (_splitEqually.value) {
+            recalculateEqualSplit()
+        }
+    }
+
     fun addMember(contact: ContactEntity) {
         // Don't add duplicates
         if (_members.value.any { it.contactId == contact.id }) return
@@ -133,8 +148,6 @@ class SplitManagementViewModel @Inject constructor(
     }
 
     fun removeMember(contactId: Long) {
-        // Can't remove "Me"
-        if (contactId == TransactionSplitEntity.ME_CONTACT_ID) return
         _members.update { current -> current.filter { it.contactId != contactId } }
         if (_splitEqually.value) {
             recalculateEqualSplit()

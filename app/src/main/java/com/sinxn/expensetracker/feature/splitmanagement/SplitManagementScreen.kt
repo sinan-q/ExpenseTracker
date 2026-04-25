@@ -165,6 +165,10 @@ fun SplitManagementScreen(
                 viewModel.addMember(contact)
                 showContactPicker = false
             },
+            onAddMe = {
+                viewModel.addMeMember()
+                showContactPicker = false
+            },
             onCreateContact = { firstName, lastName ->
                 viewModel.createAndAddContact(firstName, lastName)
                 showContactPicker = false
@@ -358,15 +362,13 @@ private fun SplitMemberCard(
 
 
 
-            // Remove button (not for Me)
-            if (!isMe) {
-                IconButton(onClick = onRemove) {
-                    Icon(
-                        Icons.Default.Remove,
-                        contentDescription = "Remove",
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
+            // Remove button
+            IconButton(onClick = onRemove) {
+                Icon(
+                    Icons.Default.Remove,
+                    contentDescription = "Remove",
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
         }
     }
@@ -380,6 +382,7 @@ private fun ContactPickerSheet(
     contacts: List<ContactEntity>,
     existingMemberIds: Set<Long>,
     onSelectContact: (ContactEntity) -> Unit,
+    onAddMe: () -> Unit,
     onCreateContact: (firstName: String, lastName: String?) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -454,6 +457,38 @@ private fun ContactPickerSheet(
                     .heightIn(max = 400.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                // Add "Me" option if not present
+                if (TransactionSplitEntity.ME_CONTACT_ID !in existingMemberIds && !showCreateForm) {
+                    item {
+                        ListItem(
+                            headlineContent = { Text("Me", fontWeight = FontWeight.SemiBold) },
+                            leadingContent = {
+                                Surface(
+                                    shape = MaterialTheme.shapes.extraLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = "Me",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onAddMe() }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    }
+                }
+
                 // Create new contact button
                 if (!showCreateForm) {
                     item {

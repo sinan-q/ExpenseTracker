@@ -559,7 +559,7 @@ private fun SplitPersonChip(
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             color = MaterialTheme.colorScheme.onSurface
-        )
+                )
         Text(
             text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", splitWithContact.split.amount)}",
             style = MaterialTheme.typography.labelSmall,
