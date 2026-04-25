@@ -92,7 +92,7 @@ fun TemplateBuilderScreen(
 
     // Advanced Builder State
     var customRegex by remember { mutableStateOf("") }
-    var customSampleSms by remember { mutableStateOf("") }
+    var customSampleSms by remember { mutableStateOf(TextFieldValue("")) }
 
     val buildResult = remember(sampleSms.text, amountSelection, merchantSelection, accountSelection, dynamicSelections) {
         SampleRegexBuilder.build(
@@ -121,9 +121,9 @@ fun TemplateBuilderScreen(
     }
 
     val parsedPreviewCustom = remember(customSampleSms, customRegex) {
-        if (customSampleSms.isNotBlank() && customRegex.isNotBlank()) {
+        if (customSampleSms.text.isNotBlank() && customRegex.isNotBlank()) {
             SmsParser.parse(
-                customSampleSms,
+                customSampleSms.text,
                 listOf(
                     RegexTemplateEntity(
                         bankName = accountName.ifBlank { "Custom Template" },
@@ -264,16 +264,22 @@ fun TemplateBuilderScreen(
 
                     GeneratedRegexCard(
                         regexPattern = buildResult.regexPattern,
-                        errorMessage = buildResult.errorMessage
+                        errorMessage = buildResult.errorMessage,
+                        onTestClick = {
+                            customRegex = buildResult.regexPattern
+                            customSampleSms = sampleSms
+                            selectedTabIndex = 1
+                        }
                     )
                 } else {
                     // Custom Regex UI
+
                     OutlinedTextField(
                         value = customRegex,
                         onValueChange = { customRegex = it },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(140.dp),
+                            .height(180.dp),
                         label = { Text("Regex Pattern") },
                         placeholder = { Text("e.g. (?<amount>\\d+\\.\\d+)") },
                         supportingText = { Text("Named groups: (?<amount>...), (?<merchant>...), (?<account>...)") },
@@ -288,9 +294,10 @@ fun TemplateBuilderScreen(
                         onValueChange = { customSampleSms = it },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(100.dp),
+                            .height(180.dp),
                         label = { Text("Paste sample SMS to test") },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        visualTransformation = RegexHighlightTransformation(customRegex)
                     )
                 }
             }
@@ -308,7 +315,7 @@ fun TemplateBuilderScreen(
                 val activeErrorMessage = if (selectedTabIndex == 0) {
                     buildResult.errorMessage
                 } else {
-                    if (customRegex.isNotBlank() && customSampleSms.isNotBlank() && parsedPreviewCustom == null) "No match found in sample SMS" else null
+                    if (customRegex.isNotBlank() && customSampleSms.text.isNotBlank() && parsedPreviewCustom == null) "No match found in sample SMS" else null
                 }
                 
                 val activePreview = if (selectedTabIndex == 0) parsedPreviewSmart else parsedPreviewCustom
@@ -534,7 +541,8 @@ private fun FieldSelectionButton(
 @Composable
 private fun GeneratedRegexCard(
     regexPattern: String,
-    errorMessage: String?
+    errorMessage: String?,
+    onTestClick: () -> Unit
 ) {
     Card(
         colors = CardDefaults.cardColors(
@@ -566,6 +574,15 @@ private fun GeneratedRegexCard(
                             .background(Color.Black.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
                             .padding(8.dp)
                     )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                FilledTonalButton(
+                    onClick = onTestClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Test in Custom Regex", style = MaterialTheme.typography.labelLarge)
                 }
             } else {
                 Text(
@@ -653,6 +670,65 @@ class SelectionHighlightTransformation(
             builder.addStyle(SpanStyle(background = DynamicColor.copy(alpha = 0.4f)), it.start, it.end)
         }
         
+        return TransformedText(builder.toAnnotatedString(), OffsetMapping.Identity)
+    }
+}
+
+class RegexHighlightTransformation(
+    private val regexPattern: String
+) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val builder = AnnotatedString.Builder(text.text)
+        if (regexPattern.isNotBlank()) {
+            try {
+                val regex = Regex(regexPattern)
+                val match = regex.find(text.text)
+                if (match != null) {
+                    // amount
+                    try {
+                        match.groups["amount"]?.range?.let {
+                            builder.addStyle(SpanStyle(background = AmountColor.copy(alpha = 0.4f)), it.first, it.last + 1)
+                        }
+                    } catch (e: IllegalArgumentException) {}
+                    
+                    // merchant
+                    try {
+                        match.groups["merchant"]?.range?.let {
+                            builder.addStyle(SpanStyle(background = MerchantColor.copy(alpha = 0.4f)), it.first, it.last + 1)
+                        }
+                    } catch (e: IllegalArgumentException) {}
+                    
+                    // account
+                    try {
+                        match.groups["account"]?.range?.let {
+                            builder.addStyle(SpanStyle(background = AccountColor.copy(alpha = 0.4f)), it.first, it.last + 1)
+                        }
+                    } catch (e: IllegalArgumentException) {}
+
+                    // dynamic parts (dynamic1, dynamic2, etc.)
+                    // We check all groups and highlight the ones starting with "dynamic"
+                    // Wait, Kotlin's MatchGroupCollection doesn't allow iterating by name.
+                    // We can just iterate through groups by index and if they match a known heuristic or we can try a few indices?
+                    // No, wait, if the regex is valid, we can try dynamic1 to dynamic10.
+                    for (i in 1..10) {
+                        try {
+                            match.groups["dynamic${i}"]?.range?.let {
+                                builder.addStyle(SpanStyle(background = DynamicColor.copy(alpha = 0.4f)), it.first, it.last + 1)
+                            }
+                        } catch (e: IllegalArgumentException) {}
+                    }
+                    
+                    // Also try just "dynamic" in case they manually named it that
+                    try {
+                        match.groups["dynamic"]?.range?.let {
+                            builder.addStyle(SpanStyle(background = DynamicColor.copy(alpha = 0.4f)), it.first, it.last + 1)
+                        }
+                    } catch (e: IllegalArgumentException) {}
+                }
+            } catch (e: Exception) {
+                // Invalid regex, do nothing
+            }
+        }
         return TransformedText(builder.toAnnotatedString(), OffsetMapping.Identity)
     }
 }

@@ -39,7 +39,9 @@ object SampleRegexBuilder {
             add(CapturedField("amount", FieldType.AMOUNT, trimmedAmount))
             trimmedMerchant?.let { add(CapturedField("merchant", FieldType.MERCHANT, it)) }
             trimmedAccount?.let { add(CapturedField("account", FieldType.ACCOUNT, it)) }
-            trimmedDynamic.forEach { add(CapturedField("dynamic", FieldType.DYNAMIC, it)) }
+            trimmedDynamic.forEachIndexed { index, it -> 
+                add(CapturedField("dynamic${index + 1}", FieldType.DYNAMIC, it)) 
+            }
         }.sortedBy { it.selection.start }
 
         val overlaps = fields.zipWithNext().any { (left, right) ->
@@ -56,6 +58,7 @@ object SampleRegexBuilder {
                 append(flexibleLiteral(sampleSms.substring(cursor, field.selection.start)))
                 append(
                     capturePattern(
+                        name = field.name,
                         type = field.type,
                         selectedValue = field.selection.value,
                         hasSuffix = index < fields.lastIndex || field.selection.end < sampleSms.length
@@ -77,17 +80,17 @@ object SampleRegexBuilder {
         val selection: SampleFieldSelection
     )
 
-    private fun capturePattern(type: FieldType, selectedValue: String, hasSuffix: Boolean): String {
+    private fun capturePattern(name: String, type: FieldType, selectedValue: String, hasSuffix: Boolean): String {
         return when (type) {
-            FieldType.AMOUNT -> """(?<amount>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)"""
-            FieldType.ACCOUNT -> """(?<account>${Regex.escape(selectedValue)})"""
-            FieldType.MERCHANT -> if (hasSuffix) """(?<merchant>.*?)""" else """(?<merchant>.+?)"""
+            FieldType.AMOUNT -> """(?<$name>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)"""
+            FieldType.ACCOUNT -> """(?<$name>${Regex.escape(selectedValue)})"""
+            FieldType.MERCHANT -> if (hasSuffix) """(?<$name>.*?)""" else """(?<$name>.+?)"""
             FieldType.DYNAMIC -> {
                 val hasLetters = selectedValue.any { it.isLetter() }
                 if (!hasLetters) {
-                    if (hasSuffix) """[^a-zA-Z]+?""" else """[^a-zA-Z]+"""
+                    if (hasSuffix) """(?<$name>[^a-zA-Z]+?)""" else """(?<$name>[^a-zA-Z]+)"""
                 } else {
-                    if (hasSuffix) """.*?""" else """.+?"""
+                    if (hasSuffix) """(?<$name>.*?)""" else """(?<$name>.+?)"""
                 }
             }
         }
