@@ -86,7 +86,8 @@ fun TransactionDetailScreen(
     var showPhotoOptions by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var fullscreenImage by remember { mutableStateOf<TransactionImageEntity?>(null) }
-    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showPhotoDeleteConfirmation by remember { mutableStateOf(false) }
+    var showTransactionDeleteConfirmation by remember { mutableStateOf(false) }
     var showMapPicker by remember { mutableStateOf(false) }
 
     val pickPhotoLauncher = rememberLauncherForActivityResult(
@@ -163,21 +164,21 @@ fun TransactionDetailScreen(
         FullscreenImageViewer(
             image = image,
             onDismiss = { fullscreenImage = null },
-            onDeleteRequest = { showDeleteConfirmation = true }
+            onDeleteRequest = { showPhotoDeleteConfirmation = true }
         )
     }
 
-    // Delete confirmation dialog
-    if (showDeleteConfirmation && fullscreenImage != null) {
+    // Photo delete confirmation dialog
+    if (showPhotoDeleteConfirmation && fullscreenImage != null) {
         AlertDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
+            onDismissRequest = { showPhotoDeleteConfirmation = false },
             title = { Text("Delete Photo") },
             text = { Text("Are you sure you want to delete this receipt photo? This cannot be undone.") },
             confirmButton = {
                 TextButton(
                     onClick = {
                         fullscreenImage?.let { viewModel.deleteReceiptImage(it) }
-                        showDeleteConfirmation = false
+                        showPhotoDeleteConfirmation = false
                         fullscreenImage = null
                     },
                     colors = ButtonDefaults.textButtonColors(
@@ -188,7 +189,34 @@ fun TransactionDetailScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirmation = false }) {
+                TextButton(onClick = { showPhotoDeleteConfirmation = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Transaction delete confirmation dialog
+    if (showTransactionDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showTransactionDeleteConfirmation = false },
+            title = { Text("Delete Transaction") },
+            text = { Text("Are you sure you want to delete this transaction? This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showTransactionDeleteConfirmation = false
+                        viewModel.deleteTransaction { onNavigateBack() }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTransactionDeleteConfirmation = false }) {
                     Text("Cancel")
                 }
             }
@@ -206,7 +234,7 @@ fun TransactionDetailScreen(
                 },
                 actions = {
                     IconButton(onClick = { 
-                        viewModel.deleteTransaction { onNavigateBack() }
+                        showTransactionDeleteConfirmation = true
                     }) {
                         Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
                     }
