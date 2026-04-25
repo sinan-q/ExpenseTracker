@@ -23,18 +23,23 @@ object SampleRegexBuilder {
         if (sampleSms.isBlank()) {
             return SampleRegexBuildResult(regexPattern = "", errorMessage = "Paste a sample SMS first.")
         }
-        if (amount == null) {
+        val trimmedAmount = amount?.trimmed()
+        val trimmedMerchant = merchant?.trimmed()
+        val trimmedAccount = account?.trimmed()
+        val trimmedDynamic = dynamicParts.map { it.trimmed() }.filter { it.value.isNotEmpty() }
+
+        if (trimmedAmount == null) {
             return SampleRegexBuildResult(regexPattern = "", errorMessage = "Select the amount in the sample SMS.")
         }
-        if (amount.value.isBlank() || merchant?.value?.isBlank() == true || account?.value?.isBlank() == true) {
+        if (trimmedAmount.value.isBlank() || trimmedMerchant?.value?.isBlank() == true || trimmedAccount?.value?.isBlank() == true) {
             return SampleRegexBuildResult(regexPattern = "", errorMessage = "Selections cannot be empty.")
         }
 
         val fields = buildList {
-            add(CapturedField("amount", FieldType.AMOUNT, amount))
-            merchant?.let { add(CapturedField("merchant", FieldType.MERCHANT, it)) }
-            account?.let { add(CapturedField("account", FieldType.ACCOUNT, it)) }
-            dynamicParts.forEach { add(CapturedField("dynamic", FieldType.DYNAMIC, it)) }
+            add(CapturedField("amount", FieldType.AMOUNT, trimmedAmount))
+            trimmedMerchant?.let { add(CapturedField("merchant", FieldType.MERCHANT, it)) }
+            trimmedAccount?.let { add(CapturedField("account", FieldType.ACCOUNT, it)) }
+            trimmedDynamic.forEach { add(CapturedField("dynamic", FieldType.DYNAMIC, it)) }
         }.sortedBy { it.selection.start }
 
         val overlaps = fields.zipWithNext().any { (left, right) ->
@@ -77,7 +82,14 @@ object SampleRegexBuilder {
             FieldType.AMOUNT -> """(?<amount>(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?)"""
             FieldType.ACCOUNT -> """(?<account>${Regex.escape(selectedValue)})"""
             FieldType.MERCHANT -> if (hasSuffix) """(?<merchant>.*?)""" else """(?<merchant>.+?)"""
-            FieldType.DYNAMIC -> if (hasSuffix) """.*?""" else """.+?"""
+            FieldType.DYNAMIC -> {
+                val hasLetters = selectedValue.any { it.isLetter() }
+                if (!hasLetters) {
+                    if (hasSuffix) """[^a-zA-Z]+?""" else """[^a-zA-Z]+"""
+                } else {
+                    if (hasSuffix) """.*?""" else """.+?"""
+                }
+            }
         }
     }
 
@@ -88,9 +100,12 @@ object SampleRegexBuilder {
         var index = 0
         while (index < value.length) {
             val char = value[index]
-            if (char.isWhitespace()) {
+            if (char == '\n' || char == '\r') {
+                result.append("""\s*[\r\n]+\s*""")
                 while (index < value.length && value[index].isWhitespace()) index++
-                result.append("""\s+""")
+            } else if (char.isWhitespace()) {
+                while (index < value.length && value[index].isWhitespace() && value[index] != '\n' && value[index] != '\r') index++
+                result.append("""[ \t]+""")
             } else {
                 val start = index
                 while (index < value.length && !value[index].isWhitespace()) index++
@@ -98,5 +113,21 @@ object SampleRegexBuilder {
             }
         }
         return result.toString()
+    }
+
+    private fun SampleFieldSelection.trimmed(): SampleFieldSelection {
+        var newStart = start
+        var newEnd = end
+        var newValue = value
+        
+        while (newValue.isNotEmpty() && newValue.first().isWhitespace()) {
+            newStart++
+            newValue = newValue.drop(1)
+        }
+        while (newValue.isNotEmpty() && newValue.last().isWhitespace()) {
+            newEnd--
+            newValue = newValue.dropLast(1)
+        }
+        return SampleFieldSelection(newValue, newStart, newEnd)
     }
 }

@@ -262,12 +262,9 @@ fun TemplateBuilderScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    RegexPreviewCard(
+                    GeneratedRegexCard(
                         regexPattern = buildResult.regexPattern,
-                        errorMessage = buildResult.errorMessage,
-                        amount = parsedPreviewSmart?.amount?.let { String.format(LocalLocale.current.platformLocale, "%.2f", it) },
-                        merchant = parsedPreviewSmart?.merchantName,
-                        account = parsedPreviewSmart?.accountNumber
+                        errorMessage = buildResult.errorMessage
                     )
                 } else {
                     // Custom Regex UI
@@ -295,17 +292,33 @@ fun TemplateBuilderScreen(
                         label = { Text("Paste sample SMS to test") },
                         shape = RoundedCornerShape(12.dp)
                     )
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    RegexPreviewCard(
-                        regexPattern = customRegex,
-                        errorMessage = if (customRegex.isNotBlank() && customSampleSms.isNotBlank() && parsedPreviewCustom == null) "No match found in sample SMS" else null,
-                        amount = parsedPreviewCustom?.amount?.let { String.format(LocalLocale.current.platformLocale, "%.2f", it) },
-                        merchant = parsedPreviewCustom?.merchantName,
-                        account = parsedPreviewCustom?.accountNumber
-                    )
                 }
+            }
+
+            // Step 3: Live Extraction Preview
+            Column {
+                Text(
+                    "3. Live Extraction Preview",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val activeErrorMessage = if (selectedTabIndex == 0) {
+                    buildResult.errorMessage
+                } else {
+                    if (customRegex.isNotBlank() && customSampleSms.isNotBlank() && parsedPreviewCustom == null) "No match found in sample SMS" else null
+                }
+                
+                val activePreview = if (selectedTabIndex == 0) parsedPreviewSmart else parsedPreviewCustom
+
+                ExtractionPreviewCard(
+                    errorMessage = activeErrorMessage,
+                    amount = activePreview?.amount?.let { String.format(LocalLocale.current.platformLocale, "%.2f", it) },
+                    merchant = activePreview?.merchantName,
+                    account = activePreview?.accountNumber
+                )
             }
 
             Button(
@@ -519,8 +532,54 @@ private fun FieldSelectionButton(
 }
 
 @Composable
-private fun RegexPreviewCard(
+private fun GeneratedRegexCard(
     regexPattern: String,
+    errorMessage: String?
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Generated Regex:", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else if (regexPattern.isNotBlank()) {
+                SelectionContainer {
+                    Text(
+                        text = regexPattern,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.Black.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+                            .padding(8.dp)
+                    )
+                }
+            } else {
+                Text(
+                    text = "Highlight SMS parts to generate regex...",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExtractionPreviewCard(
     errorMessage: String?,
     amount: String?,
     merchant: String?,
@@ -537,8 +596,6 @@ private fun RegexPreviewCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Live Extraction Preview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            
             if (errorMessage != null) {
                 Text(
                     text = errorMessage,
@@ -559,23 +616,9 @@ private fun RegexPreviewCard(
                         }
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Generated Regex:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SelectionContainer {
-                    Text(
-                        text = regexPattern,
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
-                            .padding(8.dp)
-                    )
-                }
             } else {
                 Text(
-                    text = "Awaiting valid inputs to generate preview...",
+                    text = "Awaiting valid inputs to extract data...",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
