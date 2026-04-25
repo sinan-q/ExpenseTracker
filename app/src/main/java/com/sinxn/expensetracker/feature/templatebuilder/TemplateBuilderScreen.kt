@@ -39,7 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.sinxn.expensetracker.core.model.RegexTemplateEntity
 import com.sinxn.expensetracker.feature.sms.SmsParser
+import androidx.compose.ui.platform.LocalLocale
 
 // Highlight Colors
 private val AmountColor = Color(0xFF4CAF50)
@@ -162,30 +163,24 @@ fun TemplateBuilderScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             // Step 1: Account Details
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        "1. Account Details", 
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = accountName,
-                        onValueChange = { accountName = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Account Name (e.g., Chase Bank)") },
-                        leadingIcon = { Icon(Icons.Default.AccountBalance, contentDescription = null) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
+            Column {
+                Text(
+                    "1. Account Details",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = accountName,
+                    onValueChange = { accountName = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Account Name (e.g., Chase Bank)") },
+                    leadingIcon = { Icon(Icons.Default.AccountBalance, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
             }
-
             // Step 2: Template Builder
             Column {
                 Text(
@@ -195,7 +190,7 @@ fun TemplateBuilderScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                TabRow(
+                SecondaryTabRow(
                     selectedTabIndex = selectedTabIndex,
                     containerColor = Color.Transparent,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp))
@@ -270,7 +265,7 @@ fun TemplateBuilderScreen(
                     RegexPreviewCard(
                         regexPattern = buildResult.regexPattern,
                         errorMessage = buildResult.errorMessage,
-                        amount = parsedPreviewSmart?.amount?.let { String.format(java.util.Locale.getDefault(), "%.2f", it) },
+                        amount = parsedPreviewSmart?.amount?.let { String.format(LocalLocale.current.platformLocale, "%.2f", it) },
                         merchant = parsedPreviewSmart?.merchantName,
                         account = parsedPreviewSmart?.accountNumber
                     )
@@ -306,7 +301,7 @@ fun TemplateBuilderScreen(
                     RegexPreviewCard(
                         regexPattern = customRegex,
                         errorMessage = if (customRegex.isNotBlank() && customSampleSms.isNotBlank() && parsedPreviewCustom == null) "No match found in sample SMS" else null,
-                        amount = parsedPreviewCustom?.amount?.let { String.format(java.util.Locale.getDefault(), "%.2f", it) },
+                        amount = parsedPreviewCustom?.amount?.let { String.format(LocalLocale.current.platformLocale, "%.2f", it) },
                         merchant = parsedPreviewCustom?.merchantName,
                         account = parsedPreviewCustom?.accountNumber
                     )
