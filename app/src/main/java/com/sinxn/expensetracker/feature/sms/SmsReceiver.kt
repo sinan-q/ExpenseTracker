@@ -75,19 +75,23 @@ class SmsReceiver : BroadcastReceiver() {
                     merchant = parsed.merchantName
                 )
 
-                // 6. Actively attempt to get a fresh location in the background
-                val currentLocation = locationTracker.getCurrentLocation()
-                if (currentLocation != null) {
-                    // Update the transaction with the fresh location
-                    val updatedTransaction = transaction.copy(
-                        id = transactionId, // Ensure we have the correct ID from the insert
-                        latitude = currentLocation.latitude,
-                        longitude = currentLocation.longitude
-                    )
-                    transactionRepository.updateTransaction(updatedTransaction)
-                    Log.d("SmsReceiver", "currentLocation: ${currentLocation.latitude} ${currentLocation.longitude}  ${currentLocation.time}  ${currentLocation.provider}  ${currentLocation.speed}  ${currentLocation.accuracy}")
+                // 6. Actively attempt to get a fresh location in the background ONLY if lastKnownLocation was missing
+                if (location == null) {
+                    val currentLocation = locationTracker.getCurrentLocation()
+                    if (currentLocation != null) {
+                        // Update the transaction with the fresh location
+                        val updatedTransaction = transaction.copy(
+                            id = transactionId, // Ensure we have the correct ID from the insert
+                            latitude = currentLocation.latitude,
+                            longitude = currentLocation.longitude
+                        )
+                        transactionRepository.updateTransaction(updatedTransaction)
+                        Log.d("SmsReceiver", "currentLocation: ${currentLocation.latitude} ${currentLocation.longitude}  ${currentLocation.time}  ${currentLocation.provider}  ${currentLocation.speed}  ${currentLocation.accuracy}")
+                    } else {
+                        Log.d("SmsReceiver", "currentLocation: Failed")
+                    }
                 } else {
-                    Log.d("SmsReceiver", "currentLocation: Failed")
+                    Log.d("SmsReceiver", "Skipping getCurrentLocation because lastKnownLocation was found.")
                 }
 
             } finally {
