@@ -515,24 +515,23 @@ private fun SplitPersonChip(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(72.dp)
-            .then(
-                if (!isMe) {
-                    Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { onTogglePaid(splitWithContact.split) }
-                        .padding(vertical = 4.dp)
-                } else {
-                    Modifier.padding(vertical = 4.dp)
-                }
-            )
+        modifier = Modifier.width(72.dp)
     ) {
         Box {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = if (isMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(44.dp)
+                    .then(
+                        if (!isMe) {
+                            Modifier
+                                .clip(MaterialTheme.shapes.extraLarge)
+                                .clickable { onTogglePaid(splitWithContact.split) }
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(

@@ -271,19 +271,18 @@ private fun SplitMemberCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Avatar
-            Box(
-                modifier = Modifier
-                    .then(
-                        if (!isMe) Modifier
-                            .clip(MaterialTheme.shapes.extraLarge)
-                            .clickable { onTogglePaid() }
-                        else Modifier
-                    )
-            ) {
+            Box {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
                     color = if (isMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .then(
+                            if (!isMe) Modifier
+                                .clip(MaterialTheme.shapes.extraLarge)
+                                .clickable { onTogglePaid() }
+                            else Modifier
+                        )
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
