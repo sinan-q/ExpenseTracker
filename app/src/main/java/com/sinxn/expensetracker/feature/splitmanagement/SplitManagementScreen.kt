@@ -287,8 +287,22 @@ private fun SplitMemberCard(
         member.lastName?.firstOrNull()?.let { append(it.uppercaseChar()) }
     }
 
-    var amountText by remember(member.amount, isEqualSplit) {
-        mutableStateOf(String.format(Locale.getDefault(), "%.2f", member.amount))
+    var amountText by remember {
+        mutableStateOf(if (member.amount == 0.0) "" else String.format(Locale.getDefault(), "%.2f", member.amount))
+    }
+
+    // Sync from external changes (e.g. recalculateEqualSplit or distributeExtraAmount)
+    // but only if the change is significant and doesn't match our current input
+    LaunchedEffect(member.amount) {
+        val parsed = amountText.toDoubleOrNull() ?: 0.0
+        if (Math.abs(parsed - member.amount) > 0.001) {
+            amountText = if (member.amount == 0.0) "" else String.format(Locale.getDefault(), "%.2f", member.amount)
+        }
+    }
+
+    // Force update when equal split mode changes
+    LaunchedEffect(isEqualSplit) {
+        amountText = if (member.amount == 0.0 && !isEqualSplit) "" else String.format(Locale.getDefault(), "%.2f", member.amount)
     }
 
     OutlinedCard(
@@ -670,7 +684,10 @@ private fun DistributeExtraBottomSheet(
     var distributeMethod by remember { mutableStateOf(SplitManagementViewModel.DistributeMethod.PROPORTIONALLY) }
 
     // Prefill fixed amount with remaining balance if > 0, else empty
-    var amountText by remember { mutableStateOf(if (remainingBalance > 0) String.format(Locale.getDefault(), "%.2f", remainingBalance) else "") }
+    var amountText by remember { 
+        val formatted = if (Math.abs(remainingBalance) > 0.001) String.format(Locale.getDefault(), "%.2f", remainingBalance) else ""
+        mutableStateOf(formatted)
+    }
     var percentageText by remember { mutableStateOf("") }
 
     ModalBottomSheet(
@@ -740,7 +757,11 @@ private fun DistributeExtraBottomSheet(
             if (distributeType == SplitManagementViewModel.DistributeType.FIXED) {
                 OutlinedTextField(
                     value = amountText,
-                    onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d{0,2}$"))) amountText = it },
+                    onValueChange = { 
+                        if (it.isEmpty() || it == "-" || it.matches(Regex("^-?\\d*\\.?\\d{0,2}$"))) {
+                            amountText = it 
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Amount to distribute") },
                     prefix = { Text("Rs. ") },
@@ -751,7 +772,11 @@ private fun DistributeExtraBottomSheet(
             } else {
                 OutlinedTextField(
                     value = percentageText,
-                    onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d{0,2}$"))) percentageText = it },
+                    onValueChange = { 
+                        if (it.isEmpty() || it == "-" || it.matches(Regex("^-?\\d*\\.?\\d{0,2}$"))) {
+                            percentageText = it 
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Percentage to distribute") },
                     trailingIcon = { Text("%") },
@@ -818,9 +843,11 @@ private fun DistributeExtraBottomSheet(
 
             // Apply Button
             val isInputValid = if (distributeType == SplitManagementViewModel.DistributeType.FIXED) {
-                amountText.toDoubleOrNull() != null && amountText.toDoubleOrNull()!! > 0
+                val value = amountText.toDoubleOrNull()
+                value != null && Math.abs(value) > 0.001
             } else {
-                percentageText.toDoubleOrNull() != null && percentageText.toDoubleOrNull()!! > 0
+                val value = percentageText.toDoubleOrNull()
+                value != null && Math.abs(value) > 0.001
             }
 
             Button(

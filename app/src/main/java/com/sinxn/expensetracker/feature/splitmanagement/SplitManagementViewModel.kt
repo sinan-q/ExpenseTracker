@@ -272,7 +272,7 @@ class SplitManagementViewModel @Inject constructor(
             amountOrPercentage
         }
         
-        if (extraAmount <= 0) return
+        if (Math.abs(extraAmount) < 0.001) return
 
         val count = _members.value.size
         
