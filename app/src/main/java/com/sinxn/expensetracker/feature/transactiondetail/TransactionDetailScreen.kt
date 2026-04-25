@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -60,6 +61,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.ui.platform.LocalLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -234,7 +236,7 @@ fun TransactionDetailScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Rs. ${String.format(Locale.getDefault(), "%.2f", transaction.amount)}",
+                            text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transaction.amount)}",
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -243,12 +245,12 @@ fun TransactionDetailScreen(
                             Icon(Icons.Default.Store, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = transaction.merchantName,
+                                text = transaction.merchantName?: "Unknown",
                                 style = MaterialTheme.typography.titleLarge
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        val dateFormat = SimpleDateFormat("MMMM dd, yyyy 'at' hh:mm a", Locale.getDefault())
+                        val dateFormat = SimpleDateFormat("MMMM dd, yyyy 'at' hh:mm a", LocalLocale.current.platformLocale)
                         Text(
                             text = dateFormat.format(Date(transaction.timestamp)),
                             style = MaterialTheme.typography.bodyMedium,
@@ -347,7 +349,7 @@ fun TransactionDetailScreen(
                     FullscreenMapPicker(
                         initialLatitude = transaction.latitude,
                         initialLongitude = transaction.longitude,
-                        merchantName = transaction.merchantName,
+                        merchantName = transaction.merchantName?: "Unknown",
                         onConfirm = { lat, lng ->
                             viewModel.updateLocation(lat, lng)
                             showMapPicker = false
@@ -360,7 +362,7 @@ fun TransactionDetailScreen(
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Notes, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.AutoMirrored.Filled.Notes, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Notes", style = MaterialTheme.typography.titleMedium)
                         }
@@ -576,7 +578,7 @@ private fun FullscreenMapPicker(
 ) {
     val context = LocalContext.current
     val hasInitial = initialLatitude != null && initialLongitude != null
-    val defaultPoint = if (hasInitial) GeoPoint(initialLatitude!!, initialLongitude!!) else GeoPoint(20.5937, 78.9629)
+    val defaultPoint = if (hasInitial) GeoPoint(initialLatitude, initialLongitude) else GeoPoint(20.5937, 78.9629)
     val defaultZoom = if (hasInitial) 15.0 else 5.0
 
     var selectedLat by remember { mutableStateOf(initialLatitude) }

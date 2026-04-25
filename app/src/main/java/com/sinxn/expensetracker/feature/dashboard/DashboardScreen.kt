@@ -231,7 +231,7 @@ fun TransactionItem(
     val dateString = dateFormat.format(Date(transactionEntity.timestamp))
     
     // Get first letter of merchant for avatar
-    val initial = transactionEntity.merchantName.firstOrNull()?.uppercase() ?: "?"
+    val initial = transactionEntity.merchantName?.first()?.uppercase() ?: "?"
 
     ElevatedCard(
         modifier = Modifier
@@ -281,7 +281,7 @@ fun TransactionItem(
             // Details
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = transactionEntity.merchantName,
+                    text = transactionEntity.merchantName?: "Unknown",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,

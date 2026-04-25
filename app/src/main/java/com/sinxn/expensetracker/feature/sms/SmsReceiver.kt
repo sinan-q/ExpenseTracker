@@ -72,7 +72,7 @@ class SmsReceiver : BroadcastReceiver() {
                 notificationHelper.showTransactionNotification(
                     transactionId = transactionId,
                     amount = parsed.amount,
-                    merchant = parsed.merchantName
+                    merchant = parsed.merchantName ?: "Unknown"
                 )
 
                 // 6. Actively attempt to get a fresh location in the background ONLY if lastKnownLocation was missing

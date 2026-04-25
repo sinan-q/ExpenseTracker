@@ -7,7 +7,7 @@ import com.sinxn.expensetracker.core.model.RegexTemplateEntity
  */
 data class ParsedSms(
     val amount: Double,
-    val merchantName: String,
+    val merchantName: String? = null,
     val accountNumber: String? = null,
     val regexTemplateId: Long? = null
 )
@@ -32,9 +32,9 @@ object SmsParser {
                 val regex = Regex(template.regexPattern)
                 val match = regex.find(smsBody) ?: continue
 
-                val amountStr = match.groups["amount"]?.value ?: continue
-                val merchantStr = match.groups["merchant"]?.value?.trim() ?: continue
-                val accountStr = match.groups["account"]?.value
+                val amountStr = try { match.groups["amount"]?.value } catch (e: IllegalArgumentException) { null } ?: continue
+                val merchantStr = try { match.groups["merchant"]?.value?.trim() } catch (e: IllegalArgumentException) { null }
+                val accountStr = try { match.groups["account"]?.value } catch (e: IllegalArgumentException) { null }
 
                 // Parse amount: remove commas, parse as Double
                 val amount = amountStr.replace(",", "").toDoubleOrNull() ?: continue

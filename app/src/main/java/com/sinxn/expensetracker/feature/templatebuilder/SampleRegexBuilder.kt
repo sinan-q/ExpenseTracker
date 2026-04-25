@@ -26,15 +26,12 @@ object SampleRegexBuilder {
         if (amount == null) {
             return SampleRegexBuildResult(regexPattern = "", errorMessage = "Select the amount in the sample SMS.")
         }
-        if (merchant == null) {
-            return SampleRegexBuildResult(regexPattern = "", errorMessage = "Select the merchant in the sample SMS.")
-        }
-        if (amount.value.isBlank() || merchant.value.isBlank() || account?.value?.isBlank() == true) {
+        if (amount.value.isBlank() || merchant?.value?.isBlank() == true || account?.value?.isBlank() == true) {
             return SampleRegexBuildResult(regexPattern = "", errorMessage = "Selections cannot be empty.")
         }
 
         val fields = buildList {
-            amount?.let { add(CapturedField("amount", FieldType.AMOUNT, it)) }
+            add(CapturedField("amount", FieldType.AMOUNT, amount))
             merchant?.let { add(CapturedField("merchant", FieldType.MERCHANT, it)) }
             account?.let { add(CapturedField("account", FieldType.ACCOUNT, it)) }
             dynamicParts.forEach { add(CapturedField("dynamic", FieldType.DYNAMIC, it)) }

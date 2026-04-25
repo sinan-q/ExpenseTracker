@@ -14,8 +14,11 @@ import com.sinxn.expensetracker.core.model.TransactionImageEntity
         TransactionImageEntity::class,
         RegexTemplateEntity::class
     ],
-    version = 3,
-    exportSchema = true
+    version = 4,
+    exportSchema = true,
+    autoMigrations = [
+        androidx.room.AutoMigration(from = 3, to = 4)
+    ]
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
