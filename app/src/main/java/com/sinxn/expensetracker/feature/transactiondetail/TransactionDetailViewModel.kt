@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sinxn.expensetracker.core.model.TransactionImageEntity
 import com.sinxn.expensetracker.core.model.TransactionWithImages
+import com.sinxn.expensetracker.core.model.SplitWithContact
 import com.sinxn.expensetracker.core.repository.TransactionRepository
 import com.sinxn.expensetracker.core.util.ImageStorageManager
 import com.sinxn.expensetracker.feature.location.LocationTracker
@@ -13,9 +14,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,6 +42,14 @@ class TransactionDetailViewModel @Inject constructor(
     init {
         loadTransaction()
     }
+
+    val splitsState: StateFlow<List<SplitWithContact>> = transactionRepository
+        .getSplitsForTransaction(transactionId)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     private fun loadTransaction() {
         if (transactionId != -1L) {

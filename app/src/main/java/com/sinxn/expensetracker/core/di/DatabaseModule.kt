@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.sinxn.expensetracker.core.database.AppDatabase
 import com.sinxn.expensetracker.core.database.dao.RegexTemplateDao
+import com.sinxn.expensetracker.core.database.dao.SplitDao
 import com.sinxn.expensetracker.core.database.dao.TransactionDao
 import dagger.Module
 import dagger.Provides
@@ -55,5 +56,11 @@ object DatabaseModule {
     @Singleton
     fun provideRegexTemplateDao(database: AppDatabase): RegexTemplateDao {
         return database.regexTemplateDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideSplitDao(database: AppDatabase): SplitDao {
+        return database.splitDao()
     }
 }

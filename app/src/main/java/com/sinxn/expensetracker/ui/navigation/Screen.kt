@@ -16,4 +16,7 @@ sealed class Screen(val route: String) {
     object TransactionDetail : Screen("transaction_detail/{transactionId}?fromNotification={fromNotification}") {
         fun createRoute(transactionId: Long, fromNotification: Boolean = false) = "transaction_detail/$transactionId?fromNotification=$fromNotification"
     }
+    object SplitManagement : Screen("split_management/{transactionId}") {
+        fun createRoute(transactionId: Long) = "split_management/$transactionId"
+    }
 }

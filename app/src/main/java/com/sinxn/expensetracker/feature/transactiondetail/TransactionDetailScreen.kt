@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
@@ -34,6 +35,10 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Store
+import androidx.compose.material.icons.filled.CallSplit
+import androidx.compose.material.icons.automirrored.filled.CallSplit as CallSplitAutoMirrored
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -54,6 +59,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sinxn.expensetracker.core.model.TransactionImageEntity
+import com.sinxn.expensetracker.core.model.TransactionSplitEntity
+import com.sinxn.expensetracker.core.model.SplitWithContact
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -68,10 +75,12 @@ import androidx.compose.ui.platform.LocalLocale
 fun TransactionDetailScreen(
     transactionId: Long,
     onNavigateBack: () -> Unit,
+    onNavigateToSplitManagement: (Long) -> Unit,
     viewModel: TransactionDetailViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val transactionState by viewModel.transactionState.collectAsStateWithLifecycle()
+    val splits by viewModel.splitsState.collectAsStateWithLifecycle()
     var notesText by remember { mutableStateOf("") }
     var showPhotoOptions by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
@@ -273,6 +282,47 @@ fun TransactionDetailScreen(
                     }
                 }
 
+                // Split Card
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.CallSplit, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Split", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            if (splits.isNotEmpty()) {
+                                IconButton(onClick = { onNavigateToSplitManagement(transaction.id) }) {
+                                    Icon(Icons.Default.Edit, contentDescription = "Edit split", tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+
+                        if (splits.isEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { onNavigateToSplitManagement(transaction.id) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.CallSplit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Split this expense")
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(splits) { splitWithContact ->
+                                    SplitPersonChip(splitWithContact)
+                                }
+                            }
+                        }
+                    }
+                }
+
+
                 // Location Card
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                     Column {
@@ -435,6 +485,56 @@ fun TransactionDetailScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SplitPersonChip(splitWithContact: SplitWithContact) {
+    val isMe = splitWithContact.split.contactId == TransactionSplitEntity.ME_CONTACT_ID
+    val displayName = if (isMe) "Me" else buildString {
+        append(splitWithContact.contact?.firstName ?: "?")
+        splitWithContact.contact?.lastName?.let { ln ->
+            if (ln.isNotBlank()) {
+                append(" ")
+                append(ln.first())
+                append(".")
+            }
+        }
+    }
+    val initials = if (isMe) "Me" else buildString {
+        append((splitWithContact.contact?.firstName?.firstOrNull() ?: '?').uppercaseChar())
+        splitWithContact.contact?.lastName?.firstOrNull()?.let { append(it.uppercaseChar()) }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(72.dp)
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = if (isMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.size(44.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = initials,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isMe) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = displayName,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", splitWithContact.split.amount)}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

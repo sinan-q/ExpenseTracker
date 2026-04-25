@@ -13,6 +13,7 @@ import com.sinxn.expensetracker.feature.onboarding.SyncScreen
 import com.sinxn.expensetracker.feature.onboarding.TemplateSetupScreen
 import com.sinxn.expensetracker.feature.onboarding.WelcomeScreen
 import com.sinxn.expensetracker.feature.settings.SettingsScreen
+import com.sinxn.expensetracker.feature.splitmanagement.SplitManagementScreen
 import com.sinxn.expensetracker.feature.templatebuilder.TemplateBuilderScreen
 import com.sinxn.expensetracker.feature.transactiondetail.TransactionDetailScreen
 
@@ -131,6 +132,22 @@ fun ExpenseTrackerNavHost(
             val transactionId = backStackEntry.arguments?.getLong("transactionId") ?: -1L
             TransactionDetailScreen(
                 transactionId = transactionId,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToSplitManagement = { txnId ->
+                    navController.navigate(Screen.SplitManagement.createRoute(txnId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.SplitManagement.route,
+            arguments = listOf(
+                navArgument("transactionId") { type = NavType.LongType }
+            )
+        ) {
+            SplitManagementScreen(
                 onNavigateBack = {
                     navController.popBackStack()
                 }
