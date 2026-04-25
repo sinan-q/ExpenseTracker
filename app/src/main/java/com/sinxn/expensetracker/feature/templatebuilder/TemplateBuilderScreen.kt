@@ -3,7 +3,6 @@ package com.sinxn.expensetracker.feature.templatebuilder
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,11 +37,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -63,9 +64,9 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sinxn.expensetracker.core.model.RegexTemplateEntity
 import com.sinxn.expensetracker.feature.sms.SmsParser
-import androidx.compose.ui.platform.LocalLocale
 
 // Highlight Colors
 private val AmountColor = Color(0xFF4CAF50)
@@ -80,6 +81,8 @@ fun TemplateBuilderScreen(
     viewModel: TemplateBuilderViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val existingTemplate by viewModel.existingTemplate.collectAsStateWithLifecycle()
+    val isEditMode = viewModel.isEditMode
     var accountName by remember { mutableStateOf("") }
     var selectedTabIndex by remember { mutableStateOf(0) }
     
@@ -93,6 +96,15 @@ fun TemplateBuilderScreen(
     // Advanced Builder State
     var customRegex by remember { mutableStateOf("") }
     var customSampleSms by remember { mutableStateOf(TextFieldValue("")) }
+
+    // Pre-fill fields when editing an existing template
+    LaunchedEffect(existingTemplate) {
+        existingTemplate?.let { template ->
+            accountName = template.bankName
+            customRegex = template.regexPattern
+            selectedTabIndex = 1  // Switch to Custom Regex tab to show the existing pattern
+        }
+    }
 
     val buildResult = remember(sampleSms.text, amountSelection, merchantSelection, accountSelection, dynamicSelections) {
         SampleRegexBuilder.build(
@@ -145,7 +157,7 @@ fun TemplateBuilderScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Add Account") },
+                title = { Text(if (isEditMode) "Edit Account" else "Add Account") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -344,7 +356,7 @@ fun TemplateBuilderScreen(
             ) {
                 Icon(Icons.Default.Save, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Save Account", style = MaterialTheme.typography.titleMedium)
+                Text(if (isEditMode) "Update Account" else "Save Account", style = MaterialTheme.typography.titleMedium)
             }
         }
     }

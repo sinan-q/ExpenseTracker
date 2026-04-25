@@ -37,6 +37,10 @@ class RegexTemplateRepository @Inject constructor(
         regexTemplateDao.deleteTemplate(template)
     }
 
+    suspend fun getTemplateById(id: Long): RegexTemplateEntity? {
+        return regexTemplateDao.getTemplateById(id)
+    }
+
     /**
      * Pre-populates the database with default regex templates on first launch.
      * Only inserts if the table is empty.

@@ -54,12 +54,20 @@ fun ExpenseTrackerNavHost(
                     navController.popBackStack()
                 },
                 onNavigateToTemplateBuilder = {
-                    navController.navigate(Screen.TemplateBuilder.route)
+                    navController.navigate(Screen.TemplateBuilder.createRoute())
+                },
+                onNavigateToEditTemplate = { templateId ->
+                    navController.navigate(Screen.TemplateBuilder.createRoute(templateId))
                 }
             )
         }
 
-        composable(route = Screen.TemplateBuilder.route) {
+        composable(
+            route = Screen.TemplateBuilder.route,
+            arguments = listOf(
+                navArgument("templateId") { type = NavType.LongType; defaultValue = -1L }
+            )
+        ) {
             TemplateBuilderScreen(
                 onNavigateBack = {
                     navController.popBackStack()
@@ -105,7 +113,10 @@ fun ExpenseTrackerNavHost(
                     navController.navigate(Screen.Sync.route)
                 },
                 onNavigateToTemplateBuilder = {
-                    navController.navigate(Screen.TemplateBuilder.route)
+                    navController.navigate(Screen.TemplateBuilder.createRoute())
+                },
+                onNavigateToEditTemplate = { templateId ->
+                    navController.navigate(Screen.TemplateBuilder.createRoute(templateId))
                 }
             )
         }

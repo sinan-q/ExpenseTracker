@@ -36,4 +36,7 @@ interface RegexTemplateDao {
 
     @Query("SELECT COUNT(*) FROM regex_templates")
     suspend fun getTemplateCount(): Int
+
+    @Query("SELECT * FROM regex_templates WHERE id = :id")
+    suspend fun getTemplateById(id: Long): RegexTemplateEntity?
 }
