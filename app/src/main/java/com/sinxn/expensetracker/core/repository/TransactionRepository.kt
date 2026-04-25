@@ -37,7 +37,7 @@ class TransactionRepository @Inject constructor(
         transactionDao.deleteTransaction(transaction)
     }
 
-    fun getTransactionById(id: Long): Flow<TransactionWithImages> {
+    fun getTransactionById(id: Long): Flow<TransactionWithImages?> {
         return transactionDao.getTransactionById(id)
     }
 

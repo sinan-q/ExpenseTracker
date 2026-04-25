@@ -76,7 +76,7 @@ fun DashboardScreen(
             ) {
                 Column {
                     Text(
-                        text = "Overview",
+                        text = "Expense Tracker",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface

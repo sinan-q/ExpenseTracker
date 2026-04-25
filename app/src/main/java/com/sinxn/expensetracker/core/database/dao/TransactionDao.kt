@@ -37,7 +37,7 @@ interface TransactionDao {
         WHERE transactions.id = :id
         """
     )
-    fun getTransactionById(id: Long): Flow<TransactionWithImages>
+    fun getTransactionById(id: Long): Flow<TransactionWithImages?>
 
     @Query("SELECT * FROM transactions ORDER BY timestamp DESC")
     fun getAllTransactions(): Flow<List<TransactionEntity>>

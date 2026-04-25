@@ -43,17 +43,18 @@ class TransactionDetailViewModel @Inject constructor(
     private fun loadTransaction() {
         if (transactionId != -1L) {
             viewModelScope.launch {
-                transactionRepository.getTransactionById(transactionId).collect {
-                    _transactionState.value = it
+                transactionRepository.getTransactionById(transactionId).collect { transaction ->
+                    _transactionState.value = transaction
+                    if (transaction == null) return@collect
                     
                     // Mark as reviewed if it's the first time
-                    if (!it.transaction.isReviewed) {
-                        transactionRepository.updateTransaction(it.transaction.copy(isReviewed = true))
+                    if (!transaction.transaction.isReviewed) {
+                        transactionRepository.updateTransaction(transaction.transaction.copy(isReviewed = true))
                     }
                     
-                    val timeSinceTransaction = System.currentTimeMillis() - it.transaction.timestamp
+                    val timeSinceTransaction = System.currentTimeMillis() - transaction.transaction.timestamp
                     val isWithin5Minutes = timeSinceTransaction <= 5 * 60 * 1000
-                    val previousAttemptFailed = it.transaction.latitude == null
+                    val previousAttemptFailed = transaction.transaction.latitude == null
 
                     // Fetch location actively if opened from notification AND 
                     // (the previous attempt failed OR we are within 5 mins of the transaction)
@@ -62,7 +63,7 @@ class TransactionDetailViewModel @Inject constructor(
                             val currentLocation = locationTracker.getCurrentLocation()
                             if (currentLocation != null) {
                                 transactionRepository.updateTransaction(
-                                    it.transaction.copy(
+                                    transaction.transaction.copy(
                                         latitude = currentLocation.latitude,
                                         longitude = currentLocation.longitude
                                     )
