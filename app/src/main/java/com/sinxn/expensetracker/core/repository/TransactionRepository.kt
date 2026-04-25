@@ -88,6 +88,10 @@ class TransactionRepository @Inject constructor(
         splitDao.replaceSplitsForTransaction(transactionId, splits)
     }
 
+    suspend fun updateSplit(split: TransactionSplitEntity) {
+        splitDao.updateSplit(split)
+    }
+
     fun getAllContacts(): Flow<List<ContactEntity>> {
         return splitDao.getAllContacts()
     }

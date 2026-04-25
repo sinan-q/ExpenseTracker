@@ -23,6 +23,9 @@ interface SplitDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSplits(splits: List<TransactionSplitEntity>)
 
+    @Update
+    suspend fun updateSplit(split: TransactionSplitEntity)
+
     @Query("DELETE FROM transaction_splits WHERE transactionId = :transactionId")
     suspend fun deleteSplitsByTransactionId(transactionId: Long)
 

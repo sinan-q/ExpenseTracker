@@ -97,6 +97,18 @@ class TransactionDetailViewModel @Inject constructor(
         }
     }
 
+    fun toggleSplitPaidStatus(split: com.sinxn.expensetracker.core.model.TransactionSplitEntity) {
+        viewModelScope.launch {
+            try {
+                transactionRepository.updateSplit(split.copy(isPaid = !split.isPaid))
+                val status = if (!split.isPaid) "Marked as paid" else "Marked as pending"
+                _events.emit(status)
+            } catch (e: Exception) {
+                _events.emit("Could not update status")
+            }
+        }
+    }
+
     fun deleteTransaction(onDeleted: () -> Unit) {
         viewModelScope.launch {
             val currentTxn = _transactionState.value?.transaction

@@ -271,16 +271,38 @@ private fun SplitMemberCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Avatar
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = if (isMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(40.dp)
+            Box(
+                modifier = Modifier
+                    .then(
+                        if (!isMe) Modifier
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .clickable { onTogglePaid() }
+                        else Modifier
+                    )
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = initials,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isMe) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = if (isMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = initials,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isMe) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+                
+                if (isMe || member.isPaid) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = "Paid",
+                        tint = Color(0xFF4CAF50),
+                        modifier = Modifier
+                            .size(16.dp)
+                            .align(Alignment.BottomEnd)
+                            .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape)
                     )
                 }
             }
@@ -335,16 +357,7 @@ private fun SplitMemberCard(
                 )
             )
 
-            // Paid toggle (not for Me)
-            if (!isMe) {
-                IconButton(onClick = onTogglePaid) {
-                    Icon(
-                        imageVector = if (member.isPaid) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = if (member.isPaid) "Mark unpaid" else "Mark paid",
-                        tint = if (member.isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+
 
             // Remove button (not for Me)
             if (!isMe) {

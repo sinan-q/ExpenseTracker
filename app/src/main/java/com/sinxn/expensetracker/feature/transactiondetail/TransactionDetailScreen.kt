@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EditLocationAlt
@@ -315,7 +316,10 @@ fun TransactionDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(splits) { splitWithContact ->
-                                    SplitPersonChip(splitWithContact)
+                                    SplitPersonChip(
+                                        splitWithContact = splitWithContact,
+                                        onTogglePaid = { viewModel.toggleSplitPaidStatus(it) }
+                                    )
                                 }
                             }
                         }
@@ -489,7 +493,10 @@ fun TransactionDetailScreen(
 }
 
 @Composable
-private fun SplitPersonChip(splitWithContact: SplitWithContact) {
+private fun SplitPersonChip(
+    splitWithContact: SplitWithContact,
+    onTogglePaid: (TransactionSplitEntity) -> Unit
+) {
     val isMe = splitWithContact.split.contactId == TransactionSplitEntity.ME_CONTACT_ID
     val displayName = if (isMe) "Me" else buildString {
         append(splitWithContact.contact?.firstName ?: "?")
@@ -508,18 +515,42 @@ private fun SplitPersonChip(splitWithContact: SplitWithContact) {
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(72.dp)
+        modifier = Modifier
+            .width(72.dp)
+            .then(
+                if (!isMe) {
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onTogglePaid(splitWithContact.split) }
+                        .padding(vertical = 4.dp)
+                } else {
+                    Modifier.padding(vertical = 4.dp)
+                }
+            )
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = if (isMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.size(44.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = initials,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isMe) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+        Box {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (isMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = initials,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isMe) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+            if (isMe || splitWithContact.split.isPaid) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = "Paid",
+                    tint = Color(0xFF4CAF50),
+                    modifier = Modifier
+                        .size(16.dp)
+                        .align(Alignment.BottomEnd)
+                        .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape)
                 )
             }
         }
