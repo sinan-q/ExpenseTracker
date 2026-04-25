@@ -313,7 +313,7 @@ fun TransactionDetailScreen(
 
                 // Split Card
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
@@ -339,7 +339,7 @@ fun TransactionDetailScreen(
                                 Text("Split this expense")
                             }
                         } else {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
@@ -587,7 +587,7 @@ private fun SplitPersonChip(
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             color = MaterialTheme.colorScheme.onSurface
-                )
+        )
         Text(
             text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", splitWithContact.split.amount)}",
             style = MaterialTheme.typography.labelSmall,

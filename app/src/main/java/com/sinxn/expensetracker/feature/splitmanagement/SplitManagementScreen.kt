@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sinxn.expensetracker.core.model.ContactEntity
 import com.sinxn.expensetracker.core.model.TransactionSplitEntity
 import java.util.Locale
+import androidx.compose.ui.platform.LocalLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +57,7 @@ fun SplitManagementScreen(
     val allContacts by viewModel.allContacts.collectAsStateWithLifecycle()
 
     var showContactPicker by remember { mutableStateOf(false) }
+    var showDistributeSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel.events) {
         viewModel.events.collect { message ->
@@ -119,7 +121,6 @@ fun SplitManagementScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
 
             // --- Members List ---
             LazyColumn(
@@ -150,7 +151,19 @@ fun SplitManagementScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Add person")
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    AnimatedVisibility(visible = !splitEqually) {
+                        OutlinedButton(
+                            onClick = { showDistributeSheet = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Distribute Extra Amount")
+                        }
+                    }
                 }
             }
         }
@@ -174,6 +187,20 @@ fun SplitManagementScreen(
                 showContactPicker = false
             },
             onDismiss = { showContactPicker = false }
+        )
+    }
+
+    // --- Distribute Extra Bottom Sheet ---
+    if (showDistributeSheet) {
+        val totalSplit = members.sumOf { it.amount }
+        val remaining = transactionAmount - totalSplit
+        DistributeExtraBottomSheet(
+            remainingBalance = remaining,
+            onApply = { amountOrPercentage, type, method ->
+                viewModel.distributeExtraAmount(amountOrPercentage, type, method)
+                showDistributeSheet = false
+            },
+            onDismiss = { showDistributeSheet = false }
         )
     }
 }
@@ -210,7 +237,7 @@ private fun SplitSummaryHeader(
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
             )
             Text(
-                text = "Rs. ${String.format(Locale.getDefault(), "%.2f", transactionAmount)}",
+                text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transactionAmount)}",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -228,7 +255,7 @@ private fun SplitSummaryHeader(
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Remaining", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                     Text(
-                        text = if (isBalanced) "Balanced ✓" else "Rs. ${String.format(Locale.getDefault(), "%.2f", difference)}",
+                        text = if (isBalanced) "Balanced" else "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", difference)}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         color = if (isBalanced) MaterialTheme.colorScheme.onPrimaryContainer
@@ -624,6 +651,198 @@ private fun CreateContactForm(
                 ) {
                     Text("Add")
                 }
+            }
+        }
+    }
+}
+
+// --- Distribute Extra Amount Bottom Sheet ---
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DistributeExtraBottomSheet(
+    remainingBalance: Double,
+    onApply: (amountOrPercentage: Double, type: SplitManagementViewModel.DistributeType, method: SplitManagementViewModel.DistributeMethod) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var distributeType by remember { mutableStateOf(SplitManagementViewModel.DistributeType.FIXED) }
+    var distributeMethod by remember { mutableStateOf(SplitManagementViewModel.DistributeMethod.PROPORTIONALLY) }
+
+    // Prefill fixed amount with remaining balance if > 0, else empty
+    var amountText by remember { mutableStateOf(if (remainingBalance > 0) String.format(Locale.getDefault(), "%.2f", remainingBalance) else "") }
+    var percentageText by remember { mutableStateOf("") }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 32.dp)
+        ) {
+            Text(
+                "Distribute Extra Amount",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            // Amount Type Selection
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                    .padding(4.dp)
+            ) {
+                val fixedSelected = distributeType == SplitManagementViewModel.DistributeType.FIXED
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (fixedSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .clickable { distributeType = SplitManagementViewModel.DistributeType.FIXED }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Fixed Amount",
+                        color = if (fixedSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                val percentSelected = distributeType == SplitManagementViewModel.DistributeType.PERCENTAGE
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (percentSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .clickable { distributeType = SplitManagementViewModel.DistributeType.PERCENTAGE }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Percentage",
+                        color = if (percentSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Input Field
+            if (distributeType == SplitManagementViewModel.DistributeType.FIXED) {
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d{0,2}$"))) amountText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Amount to distribute") },
+                    prefix = { Text("Rs. ") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            } else {
+                OutlinedTextField(
+                    value = percentageText,
+                    onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d{0,2}$"))) percentageText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Percentage to distribute") },
+                    trailingIcon = { Text("%") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            AnimatedVisibility(visible = distributeType == SplitManagementViewModel.DistributeType.FIXED) {
+                Column {
+                    Text(
+                        "How to distribute?",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+
+                    // Method Selection
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { distributeMethod = SplitManagementViewModel.DistributeMethod.PROPORTIONALLY }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = distributeMethod == SplitManagementViewModel.DistributeMethod.PROPORTIONALLY,
+                                onClick = { distributeMethod = SplitManagementViewModel.DistributeMethod.PROPORTIONALLY }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text("Proportionally", style = MaterialTheme.typography.bodyLarge)
+                                Text("Based on each person's current share", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { distributeMethod = SplitManagementViewModel.DistributeMethod.EQUALLY }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = distributeMethod == SplitManagementViewModel.DistributeMethod.EQUALLY,
+                                onClick = { distributeMethod = SplitManagementViewModel.DistributeMethod.EQUALLY }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text("Equally", style = MaterialTheme.typography.bodyLarge)
+                                Text("Divide evenly among everyone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+            }
+
+            // Apply Button
+            val isInputValid = if (distributeType == SplitManagementViewModel.DistributeType.FIXED) {
+                amountText.toDoubleOrNull() != null && amountText.toDoubleOrNull()!! > 0
+            } else {
+                percentageText.toDoubleOrNull() != null && percentageText.toDoubleOrNull()!! > 0
+            }
+
+            Button(
+                onClick = {
+                    val value = if (distributeType == SplitManagementViewModel.DistributeType.FIXED) {
+                        amountText.toDoubleOrNull() ?: 0.0
+                    } else {
+                        percentageText.toDoubleOrNull() ?: 0.0
+                    }
+                    // Force proportional if percentage is selected
+                    val finalMethod = if (distributeType == SplitManagementViewModel.DistributeType.PERCENTAGE) {
+                        SplitManagementViewModel.DistributeMethod.PROPORTIONALLY
+                    } else {
+                        distributeMethod
+                    }
+                    onApply(value, distributeType, finalMethod)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = isInputValid,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Apply")
             }
         }
     }

@@ -250,6 +250,64 @@ class SplitManagementViewModel @Inject constructor(
         }
     }
 
+    enum class DistributeType {
+        FIXED, PERCENTAGE
+    }
+
+    enum class DistributeMethod {
+        PROPORTIONALLY, EQUALLY
+    }
+
+    fun distributeExtraAmount(
+        amountOrPercentage: Double,
+        distributeType: DistributeType,
+        distributeMethod: DistributeMethod
+    ) {
+        if (_members.value.isEmpty()) return
+        
+        val currentTotal = totalSplitAmount
+        val extraAmount = if (distributeType == DistributeType.PERCENTAGE) {
+            currentTotal * (amountOrPercentage / 100.0)
+        } else {
+            amountOrPercentage
+        }
+        
+        if (extraAmount <= 0) return
+
+        val count = _members.value.size
+        
+        _members.update { current ->
+            var distributedTotal = 0.0
+            
+            val newMembers = current.map { member ->
+                val addition = if (distributeMethod == DistributeMethod.PROPORTIONALLY) {
+                    if (currentTotal > 0) (member.amount / currentTotal) * extraAmount else extraAmount / count
+                } else {
+                    extraAmount / count
+                }
+                
+                val roundedAddition = floor(addition * 100) / 100
+                distributedTotal += roundedAddition
+                
+                member.copy(amount = Math.round((member.amount + roundedAddition) * 100) / 100.0)
+            }.toMutableList()
+            
+            // Handle remainder
+            val remainder = Math.round((extraAmount - distributedTotal) * 100) / 100.0
+            if (remainder > 0.0) {
+                // Add remainder to the last non-Me member
+                val nonMeIndices = newMembers.indices.filter { newMembers[it].contactId != TransactionSplitEntity.ME_CONTACT_ID }
+                val absorberIndex = nonMeIndices.lastOrNull() ?: newMembers.indices.last
+                
+                newMembers[absorberIndex] = newMembers[absorberIndex].copy(
+                    amount = Math.round((newMembers[absorberIndex].amount + remainder) * 100) / 100.0
+                )
+            }
+            
+            newMembers
+        }
+    }
+
     /** Total amount currently assigned across all members */
     val totalSplitAmount: Double
         get() = _members.value.sumOf { it.amount }
