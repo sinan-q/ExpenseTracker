@@ -1,15 +1,21 @@
 package com.sinxn.expensetracker.feature.dashboard
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -31,14 +37,18 @@ import com.sinxn.expensetracker.core.model.TransactionWithAccountName
 import java.text.SimpleDateFormat
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun DashboardScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToTransactionDetail: (Long) -> Unit,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
-    val transactions by viewModel.transactions.collectAsStateWithLifecycle()
+    val groupedTransactions by viewModel.groupedTransactions.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedAccount by viewModel.selectedAccountFilter.collectAsStateWithLifecycle()
+    val availableAccounts by viewModel.availableAccounts.collectAsStateWithLifecycle()
+    val unreviewedCount by viewModel.unreviewedCount.collectAsStateWithLifecycle()
     val currentMonthTotal by viewModel.currentMonthTotal.collectAsStateWithLifecycle()
 
     // Permission check for banner
@@ -93,30 +103,89 @@ fun DashboardScreen(
                 )
             }
 
-            SummaryCard(total = currentMonthTotal, transactionCount = transactions.size)
+            SummaryCard(total = currentMonthTotal, unreviewedCount = unreviewedCount)
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text(
-                text = "Recent Transactions",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onSurface
+            // Search Bar
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = viewModel::onSearchQueryChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                placeholder = { Text("Search merchant or account") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                )
             )
 
-            if (transactions.isEmpty()) {
-                EmptyState()
+            // Account Filters
+            if (availableAccounts.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        FilterChip(
+                            selected = selectedAccount == null,
+                            onClick = { viewModel.onAccountFilterSelect(null) },
+                            label = { Text("All") }
+                        )
+                    }
+                    items(availableAccounts, key = { it }) { account ->
+                        FilterChip(
+                            selected = selectedAccount == account,
+                            onClick = { viewModel.onAccountFilterSelect(account) },
+                            label = { Text(account) }
+                        )
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            if (groupedTransactions.isEmpty()) {
+                EmptyState(isFiltering = searchQuery.isNotEmpty() || selectedAccount != null)
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(transactions, key = { it.transaction.id }) { transaction ->
-                        TransactionItem(
-                            transaction = transaction,
-                            onClick = { onNavigateToTransactionDetail(transaction.transaction.id) }
-                        )
+                    groupedTransactions.forEach { (date, transactions) ->
+                        stickyHeader(key = date) {
+                            Text(
+                                text = date,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f))
+                                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        
+                        items(transactions, key = { it.transaction.id }) { transaction ->
+                            TransactionItem(
+                                transaction = transaction,
+                                onClick = { onNavigateToTransactionDetail(transaction.transaction.id) },
+                                onReview = { viewModel.markAsReviewed(it) },
+                                onDelete = { viewModel.deleteTransaction(it) }
+                            )
+                        }
                     }
                 }
             }
@@ -171,7 +240,7 @@ fun PermissionBanner(onGrantClick: () -> Unit) {
 }
 
 @Composable
-fun SummaryCard(total: Double, transactionCount: Int) {
+fun SummaryCard(total: Double, unreviewedCount: Int) {
     val gradientColors = listOf(
         MaterialTheme.colorScheme.primary,
         MaterialTheme.colorScheme.tertiary
@@ -209,108 +278,191 @@ fun SummaryCard(total: Double, transactionCount: Int) {
                     color = Color.White.copy(alpha = 0.2f),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(
-                        text = "$transactionCount Transactions",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    if (unreviewedCount > 0) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.error,
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text(
+                                text = "$unreviewedCount Needs Review",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onError,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    } else {
+                        Surface(
+                            color = Color.White.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text(
+                                text = "All Caught Up",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionItem(
     transaction: TransactionWithAccountName,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onReview: (com.sinxn.expensetracker.core.model.TransactionEntity) -> Unit,
+    onDelete: (com.sinxn.expensetracker.core.model.TransactionEntity) -> Unit
 ) {
     val transactionEntity = transaction.transaction
-    val dateFormat = SimpleDateFormat("MMM dd, yyyy • HH:mm", LocalLocale.current.platformLocale)
-    val dateString = dateFormat.format(Date(transactionEntity.timestamp))
+    val dateFormat = SimpleDateFormat("HH:mm", LocalLocale.current.platformLocale) // Only time needed now
+    val timeString = dateFormat.format(Date(transactionEntity.timestamp))
     
     // Get first letter of merchant for avatar
     val initial = transactionEntity.merchantName?.first()?.uppercase() ?: "?"
 
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Avatar
+    /*
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { dismissValue ->
+            when (dismissValue) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    if (!transactionEntity.isReviewed) {
+                        onReview(transactionEntity)
+                    }
+                    false // Don't actually dismiss the item, just trigger the action
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    onDelete(transactionEntity)
+                    true // Dismiss it
+                }
+                else -> false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = !transactionEntity.isReviewed,
+        backgroundContent = {
+            val direction = dismissState.dismissDirection
+            val color = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.primaryContainer
+                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer
+                else -> Color.Transparent
+            }
+            val alignment = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+                SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
+                else -> Alignment.Center
+            }
+            val icon = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> Icons.Default.Check
+                SwipeToDismissBoxValue.EndToStart -> Icons.Default.Delete
+                else -> null
+            }
+            val iconTint = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.onPrimaryContainer
+                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.onErrorContainer
+                else -> Color.Transparent
+            }
+
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .clip(CardDefaults.elevatedShape)
+                    .background(color)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = alignment
             ) {
-                Text(
-                    text = initial,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    fontWeight = FontWeight.Bold
-                )
-                
-                // Unreviewed indicator badge
-                if (!transactionEntity.isReviewed) {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.error)
-                            .align(Alignment.TopEnd)
-                            .offset(x = (-2).dp, y = 2.dp)
-                    )
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, tint = iconTint)
                 }
             }
+        }
+    ) {
+    */
+        ElevatedCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onClick() },
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Avatar
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = initial,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.Bold
+                    )
+                    
+                    // Unreviewed indicator badge
+                    if (!transactionEntity.isReviewed) {
+                        Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.error)
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-2).dp, y = 2.dp)
+                        )
+                    }
+                }
 
-            Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(16.dp))
 
-            // Details
-            Column(modifier = Modifier.weight(1f)) {
+                // Details
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = transactionEntity.merchantName?: "Unknown",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = listOfNotNull(transaction.accountName, timeString).joinToString(" • "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                // Amount
                 Text(
-                    text = transactionEntity.merchantName?: "Unknown",
+                    text = "-Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transactionEntity.amount)}",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = listOfNotNull(transaction.accountName, dateString).joinToString(" • "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Amount
-            Text(
-                text = "-Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transactionEntity.amount)}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error
-            )
         }
-    }
+    // }
 }
 
 @Composable
-fun EmptyState() {
+fun EmptyState(isFiltering: Boolean = false) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -326,7 +478,7 @@ fun EmptyState() {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                Icons.Default.ReceiptLong,
+                if (isFiltering) Icons.Default.Search else Icons.Default.ReceiptLong,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -334,14 +486,14 @@ fun EmptyState() {
         }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = "No expenses tracked yet",
+            text = if (isFiltering) "No matching transactions" else "No expenses tracked yet",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "When you receive a bank SMS, it will automatically appear here.",
+            text = if (isFiltering) "Try adjusting your search or filters." else "When you receive a bank SMS, it will automatically appear here.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
