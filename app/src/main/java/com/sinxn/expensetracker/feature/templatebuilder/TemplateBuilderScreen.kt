@@ -60,13 +60,15 @@ fun TemplateBuilderScreen(
     var amountSelection by remember { mutableStateOf<SampleFieldSelection?>(null) }
     var merchantSelection by remember { mutableStateOf<SampleFieldSelection?>(null) }
     var accountSelection by remember { mutableStateOf<SampleFieldSelection?>(null) }
+    var dynamicSelections by remember { mutableStateOf<List<SampleFieldSelection>>(emptyList()) }
 
-    val buildResult = remember(sampleSms.text, amountSelection, merchantSelection, accountSelection) {
+    val buildResult = remember(sampleSms.text, amountSelection, merchantSelection, accountSelection, dynamicSelections) {
         SampleRegexBuilder.build(
             sampleSms = sampleSms.text,
             amount = amountSelection,
             merchant = merchantSelection,
-            account = accountSelection
+            account = accountSelection,
+            dynamicParts = dynamicSelections
         )
     }
     val parsedPreview = remember(sampleSms.text, buildResult.regexPattern) {
@@ -139,6 +141,7 @@ fun TemplateBuilderScreen(
                         amountSelection = amountSelection?.takeIf { it.isInside(value.text) }
                         merchantSelection = merchantSelection?.takeIf { it.isInside(value.text) }
                         accountSelection = accountSelection?.takeIf { it.isInside(value.text) }
+                        dynamicSelections = dynamicSelections.filter { it.isInside(value.text) }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -152,9 +155,12 @@ fun TemplateBuilderScreen(
                     amountSelection = amountSelection,
                     merchantSelection = merchantSelection,
                     accountSelection = accountSelection,
+                    dynamicSelections = dynamicSelections,
                     onAmountSelected = { amountSelection = it },
                     onMerchantSelected = { merchantSelection = it },
                     onAccountSelected = { accountSelection = it },
+                    onDynamicSelected = { dynamicSelections = dynamicSelections + it },
+                    onDynamicRemoved = { dynamicSelections = dynamicSelections - it },
                     onInvalidSelection = { message ->
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
@@ -207,9 +213,12 @@ private fun SelectionActions(
     amountSelection: SampleFieldSelection?,
     merchantSelection: SampleFieldSelection?,
     accountSelection: SampleFieldSelection?,
+    dynamicSelections: List<SampleFieldSelection>,
     onAmountSelected: (SampleFieldSelection) -> Unit,
     onMerchantSelected: (SampleFieldSelection) -> Unit,
     onAccountSelected: (SampleFieldSelection) -> Unit,
+    onDynamicSelected: (SampleFieldSelection) -> Unit,
+    onDynamicRemoved: (SampleFieldSelection) -> Unit,
     onInvalidSelection: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -249,6 +258,65 @@ private fun SelectionActions(
             onInvalidSelection = onInvalidSelection,
             onSelected = onAccountSelected
         )
+        
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Ignored/Dynamic text",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = "Select variable parts like dates or IDs to treat them as wildcards.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        
+        val currentSelection = sampleSms.selection
+        val canUseSelection = !currentSelection.collapsed && currentSelection.min >= 0 && currentSelection.max <= sampleSms.text.length
+        
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilledTonalButton(
+                onClick = {
+                    val selectedValue = sampleSms.text.substring(currentSelection.min, currentSelection.max)
+                    onDynamicSelected(
+                        SampleFieldSelection(
+                            value = selectedValue,
+                            start = currentSelection.min,
+                            end = currentSelection.max
+                        )
+                    )
+                },
+                enabled = canUseSelection,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Add Dynamic")
+            }
+        }
+        
+        if (dynamicSelections.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                dynamicSelections.forEach { selection ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = selection.value,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f).padding(top = 8.dp)
+                        )
+                        androidx.compose.material3.TextButton(onClick = { onDynamicRemoved(selection) }) {
+                            Text("Remove")
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
