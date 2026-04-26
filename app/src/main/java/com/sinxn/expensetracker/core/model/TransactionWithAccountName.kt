@@ -1,8 +1,11 @@
 package com.sinxn.expensetracker.core.model
 
 import androidx.room.Embedded
+import androidx.room.Relation
 
 data class TransactionWithAccountName(
     @Embedded val transaction: TransactionEntity,
-    val accountName: String? = null
+    val accountName: String? = null,
+    val merchantDisplayName: String? = null,
+    val categoryName: String? = null
 )

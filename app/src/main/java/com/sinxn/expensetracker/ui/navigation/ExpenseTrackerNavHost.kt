@@ -7,7 +7,10 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.sinxn.expensetracker.feature.category.CategoryListScreen
 import com.sinxn.expensetracker.feature.dashboard.DashboardScreen
+import com.sinxn.expensetracker.feature.merchant.MerchantDetailScreen
+import com.sinxn.expensetracker.feature.merchant.MerchantListScreen
 import com.sinxn.expensetracker.feature.onboarding.PermissionsScreen
 import com.sinxn.expensetracker.feature.onboarding.SyncScreen
 import com.sinxn.expensetracker.feature.onboarding.TemplateSetupScreen
@@ -118,6 +121,12 @@ fun ExpenseTrackerNavHost(
                 },
                 onNavigateToEditTemplate = { templateId ->
                     navController.navigate(Screen.TemplateBuilder.createRoute(templateId))
+                },
+                onNavigateToMerchants = {
+                    navController.navigate(Screen.MerchantList.route)
+                },
+                onNavigateToCategories = {
+                    navController.navigate(Screen.CategoryList.route)
                 }
             )
         }
@@ -148,6 +157,38 @@ fun ExpenseTrackerNavHost(
             )
         ) {
             SplitManagementScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = Screen.CategoryList.route) {
+            CategoryListScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(route = Screen.MerchantList.route) {
+            MerchantListScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToMerchantDetail = { merchantId ->
+                    navController.navigate(Screen.MerchantDetail.createRoute(merchantId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.MerchantDetail.route,
+            arguments = listOf(
+                navArgument("merchantId") { type = NavType.LongType }
+            )
+        ) {
+            MerchantDetailScreen(
                 onNavigateBack = {
                     navController.popBackStack()
                 }

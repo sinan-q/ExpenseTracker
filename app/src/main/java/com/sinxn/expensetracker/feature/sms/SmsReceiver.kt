@@ -30,6 +30,7 @@ class SmsReceiver : BroadcastReceiver() {
 
     @Inject lateinit var transactionRepository: TransactionRepository
     @Inject lateinit var regexTemplateRepository: RegexTemplateRepository
+    @Inject lateinit var merchantRepository: com.sinxn.expensetracker.core.repository.MerchantRepository
     @Inject lateinit var locationTracker: LocationTracker
     @Inject lateinit var notificationHelper: NotificationHelper
 
@@ -51,14 +52,20 @@ class SmsReceiver : BroadcastReceiver() {
                 // 2. Parse SMS
                 val parsed = SmsParser.parse(smsBody, templates) ?: return@launch
                 Log.d("SmsReceiver", "sms parsed: ${parsed.amount} ${parsed.merchantName}")
+                
                 // 3. Fetch last known location (low battery cost)
                 val location = locationTracker.getLastKnownLocation()
                 Log.d("SmsReceiver", "lastKnownLocation: ${location?.latitude} ${location?.longitude}  ${location?.time}  ${location?.provider}  ${location?.speed}  ${location?.accuracy}")
 
+                // Resolve Merchant
+                val merchant = merchantRepository.resolveOrCreateMerchant(parsed.merchantName)
+
                 // 4. Save transaction to database
                 val transaction = TransactionEntity(
                     amount = parsed.amount,
-                    merchantName = parsed.merchantName,
+                    rawMerchantName = parsed.merchantName,
+                    merchantId = merchant?.id,
+                    categoryId = merchant?.defaultCategoryId,
                     accountNumber = parsed.accountNumber,
                     regexTemplateId = parsed.regexTemplateId,
                     timestamp = System.currentTimeMillis(),

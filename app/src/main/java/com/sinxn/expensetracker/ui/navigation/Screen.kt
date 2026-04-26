@@ -19,4 +19,9 @@ sealed class Screen(val route: String) {
     object SplitManagement : Screen("split_management/{transactionId}") {
         fun createRoute(transactionId: Long) = "split_management/$transactionId"
     }
+    object CategoryList : Screen("category_list")
+    object MerchantList : Screen("merchant_list")
+    object MerchantDetail : Screen("merchant_detail/{merchantId}") {
+        fun createRoute(merchantId: Long) = "merchant_detail/$merchantId"
+    }
 }

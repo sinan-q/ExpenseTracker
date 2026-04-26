@@ -42,7 +42,7 @@ class RegexTemplateRepository @Inject constructor(
     }
 
     /**
-     * Pre-populates the database with default regex templates on first launch.
+     * Pre-populates the database with default regex templates and categories on first launch.
      * Only inserts if the table is empty.
      */
     suspend fun prepopulateDefaults() {

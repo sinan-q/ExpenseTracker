@@ -25,15 +25,23 @@ interface TransactionDao {
     @Update
     suspend fun updateTransaction(transaction: TransactionEntity)
 
+    @Query("UPDATE transactions SET merchantId = :targetMerchantId WHERE merchantId = :sourceMerchantId")
+    suspend fun reassignTransactionsToMerchant(sourceMerchantId: Long, targetMerchantId: Long)
+
     @Delete
     suspend fun deleteTransaction(transaction: TransactionEntity)
 
     @Transaction
     @Query(
         """
-        SELECT transactions.*, regex_templates.bankName AS accountName
+        SELECT transactions.*, 
+               regex_templates.bankName AS accountName,
+               merchants.name AS merchantDisplayName,
+               categories.name AS categoryName
         FROM transactions
         LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
+        LEFT JOIN merchants ON transactions.merchantId = merchants.id
+        LEFT JOIN categories ON transactions.categoryId = categories.id
         WHERE transactions.id = :id
         """
     )
@@ -44,9 +52,14 @@ interface TransactionDao {
 
     @Query(
         """
-        SELECT transactions.*, regex_templates.bankName AS accountName
+        SELECT transactions.*, 
+               regex_templates.bankName AS accountName,
+               merchants.name AS merchantDisplayName,
+               categories.name AS categoryName
         FROM transactions
         LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
+        LEFT JOIN merchants ON transactions.merchantId = merchants.id
+        LEFT JOIN categories ON transactions.categoryId = categories.id
         ORDER BY transactions.timestamp DESC
         """
     )

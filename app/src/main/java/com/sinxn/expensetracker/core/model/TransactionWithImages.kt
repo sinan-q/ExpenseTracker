@@ -6,6 +6,8 @@ import androidx.room.Relation
 data class TransactionWithImages(
     @Embedded val transaction: TransactionEntity,
     val accountName: String? = null,
+    val merchantDisplayName: String? = null,
+    val categoryName: String? = null,
     @Relation(
         parentColumn = "id",
         entityColumn = "transactionId"

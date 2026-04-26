@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +26,8 @@ fun SettingsScreen(
     onNavigateToSync: () -> Unit,
     onNavigateToTemplateBuilder: () -> Unit,
     onNavigateToEditTemplate: (Long) -> Unit,
+    onNavigateToMerchants: () -> Unit,
+    onNavigateToCategories: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val templates by viewModel.templates.collectAsStateWithLifecycle()
@@ -106,6 +110,40 @@ fun SettingsScreen(
                 Icon(Icons.Default.Sync, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Sync Existing Messages")
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Data Management Buttons
+            Text(
+                text = "Data Management",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(16.dp),
+                color = MaterialTheme.colorScheme.primary
+            )
+            
+            FilledTonalButton(
+                onClick = onNavigateToMerchants,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                Icon(Icons.Default.Store, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Manage Merchants")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            FilledTonalButton(
+                onClick = onNavigateToCategories,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            ) {
+                Icon(Icons.Default.Category, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Manage Categories")
             }
 
             Spacer(modifier = Modifier.height(16.dp))

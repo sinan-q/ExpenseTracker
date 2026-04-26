@@ -13,11 +13,25 @@ import androidx.room.PrimaryKey
             parentColumns = ["id"],
             childColumns = ["regexTemplateId"],
             onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = MerchantEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["merchantId"],
+            onDelete = ForeignKey.SET_NULL
+        ),
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [
         Index(value = ["smsId"], unique = true),
-        Index(value = ["regexTemplateId"])
+        Index(value = ["regexTemplateId"]),
+        Index(value = ["merchantId"]),
+        Index(value = ["categoryId"])
     ]
 )
 data class TransactionEntity(
@@ -26,11 +40,15 @@ data class TransactionEntity(
 
     // Extracted from SMS
     val amount: Double,
-    val merchantName: String? = null,
+    val rawMerchantName: String? = null, // Renamed from merchantName
     val accountNumber: String? = null,
     val regexTemplateId: Long? = null,
     val timestamp: Long, // Epoch millis
     val rawSmsBody: String, // Kept for debugging/re-parsing later if needed
+
+    // Relations
+    val merchantId: Long? = null,
+    val categoryId: Long? = null,
 
     // Enriched by user or background services
     val notes: String? = null,

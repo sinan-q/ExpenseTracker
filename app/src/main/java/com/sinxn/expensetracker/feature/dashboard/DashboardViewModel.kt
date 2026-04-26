@@ -57,7 +57,8 @@ class DashboardViewModel @Inject constructor(
     ) { transactions, query, accountFilter ->
         transactions.filter {
             val matchesQuery = query.isBlank() || 
-                it.transaction.merchantName?.contains(query, ignoreCase = true) == true ||
+                it.merchantDisplayName?.contains(query, ignoreCase = true) == true ||
+                it.transaction.rawMerchantName?.contains(query, ignoreCase = true) == true ||
                 it.accountName?.contains(query, ignoreCase = true) == true
                 
             val matchesAccount = accountFilter == null || it.accountName == accountFilter

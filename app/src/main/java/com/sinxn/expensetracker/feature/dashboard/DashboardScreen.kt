@@ -321,8 +321,9 @@ fun TransactionItem(
     val dateFormat = SimpleDateFormat("HH:mm", LocalLocale.current.platformLocale) // Only time needed now
     val timeString = dateFormat.format(Date(transactionEntity.timestamp))
     
+    val displayName = transaction.merchantDisplayName ?: transactionEntity.rawMerchantName ?: "Unknown"
     // Get first letter of merchant for avatar
-    val initial = transactionEntity.merchantName?.first()?.uppercase() ?: "?"
+    val initial = displayName.firstOrNull()?.uppercase() ?: "?"
 
     /*
     val dismissState = rememberSwipeToDismissBoxState(
@@ -432,7 +433,7 @@ fun TransactionItem(
                 // Details
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = transactionEntity.merchantName?: "Unknown",
+                        text = displayName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -440,7 +441,7 @@ fun TransactionItem(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = listOfNotNull(transaction.accountName, timeString).joinToString(" • "),
+                        text = listOfNotNull(transaction.accountName, transaction.categoryName, timeString).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1

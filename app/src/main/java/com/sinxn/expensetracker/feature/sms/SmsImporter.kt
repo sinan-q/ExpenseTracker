@@ -18,7 +18,8 @@ import javax.inject.Singleton
 @Singleton
 class SmsImporter @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    private val regexTemplateRepository: RegexTemplateRepository
+    private val regexTemplateRepository: RegexTemplateRepository,
+    private val merchantRepository: com.sinxn.expensetracker.core.repository.MerchantRepository
 ) {
 
     data class ImportProgress(
@@ -70,10 +71,14 @@ class SmsImporter @Inject constructor(
 
                 val parsed = SmsParser.parse(body, templates)
                 if (parsed != null) {
+                    val merchant = merchantRepository.resolveOrCreateMerchant(parsed.merchantName)
+
                     val transaction = TransactionEntity(
                         smsId = smsId,
                         amount = parsed.amount,
-                        merchantName = parsed.merchantName,
+                        rawMerchantName = parsed.merchantName,
+                        merchantId = merchant?.id,
+                        categoryId = merchant?.defaultCategoryId,
                         accountNumber = parsed.accountNumber,
                         regexTemplateId = parsed.regexTemplateId,
                         timestamp = date,

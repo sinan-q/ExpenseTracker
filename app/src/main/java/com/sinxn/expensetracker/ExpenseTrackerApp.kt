@@ -13,15 +13,17 @@ import javax.inject.Inject
 class ExpenseTrackerApp : Application() {
 
     @Inject lateinit var regexTemplateRepository: RegexTemplateRepository
+    @Inject lateinit var merchantRepository: com.sinxn.expensetracker.core.repository.MerchantRepository
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
 
-        // Pre-populate default regex templates on first launch
+        // Pre-populate default regex templates and categories on first launch
         applicationScope.launch {
             regexTemplateRepository.prepopulateDefaults()
+            merchantRepository.prepopulateDefaults()
         }
     }
 }

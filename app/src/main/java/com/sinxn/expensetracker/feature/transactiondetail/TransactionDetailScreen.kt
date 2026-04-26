@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.CallSplit
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.automirrored.filled.CallSplit as CallSplitAutoMirrored
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
@@ -249,6 +250,7 @@ fun TransactionDetailScreen(
         } else {
             val transaction = transactionState!!.transaction
             val images = transactionState!!.images
+            val displayName = transactionState!!.merchantDisplayName ?: transaction.rawMerchantName ?: "Unknown"
 
             Column(
                 modifier = Modifier
@@ -283,7 +285,7 @@ fun TransactionDetailScreen(
                             Icon(Icons.Default.Store, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = transaction.merchantName?: "Unknown",
+                                text = displayName,
                                 style = MaterialTheme.typography.titleLarge
                             )
                         }
@@ -308,6 +310,71 @@ fun TransactionDetailScreen(
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                         )
+                    }
+                }
+
+                // Category Card
+                val categories by viewModel.allCategories.collectAsStateWithLifecycle()
+                var showCategoryPicker by remember { mutableStateOf(false) }
+
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { showCategoryPicker = true }
+                ) {
+                    ListItem(
+                        headlineContent = { Text("Category") },
+                        supportingContent = { Text(transactionState!!.categoryName ?: "Uncategorized") },
+                        leadingContent = {
+                            Icon(Icons.Default.Category, contentDescription = null)
+                        },
+                        trailingContent = {
+                            Icon(Icons.Default.Edit, contentDescription = "Change category", modifier = Modifier.size(20.dp))
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                    )
+
+                    if (showCategoryPicker) {
+                        ModalBottomSheet(
+                            onDismissRequest = { showCategoryPicker = false }
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 32.dp)
+                            ) {
+                                Text(
+                                    "Select Category",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    item {
+                                        FilterChip(
+                                            selected = transaction.categoryId == null,
+                                            onClick = {
+                                                viewModel.setCategory(null)
+                                                showCategoryPicker = false
+                                            },
+                                            label = { Text("None") }
+                                        )
+                                    }
+                                    items(categories) { category ->
+                                        FilterChip(
+                                            selected = transaction.categoryId == category.id,
+                                            onClick = {
+                                                viewModel.setCategory(category.id)
+                                                showCategoryPicker = false
+                                            },
+                                            label = { Text(category.name) }
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
                     }
                 }
 
@@ -389,7 +456,7 @@ fun TransactionDetailScreen(
 
                                         val marker = Marker(this)
                                         marker.position = position
-                                        marker.title = transaction.merchantName
+                                        marker.title = displayName
                                         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                                         overlays.add(marker)
                                     }
@@ -431,7 +498,7 @@ fun TransactionDetailScreen(
                     FullscreenMapPicker(
                         initialLatitude = transaction.latitude,
                         initialLongitude = transaction.longitude,
-                        merchantName = transaction.merchantName?: "Unknown",
+                        merchantName = displayName,
                         onConfirm = { lat, lng ->
                             viewModel.updateLocation(lat, lng)
                             showMapPicker = false
