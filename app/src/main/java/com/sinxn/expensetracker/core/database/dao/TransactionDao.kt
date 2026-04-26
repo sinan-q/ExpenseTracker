@@ -37,11 +37,13 @@ interface TransactionDao {
         SELECT transactions.*, 
                regex_templates.bankName AS accountName,
                merchants.name AS merchantDisplayName,
-               categories.name AS categoryName
+               categories.name AS categoryName,
+               default_categories.name AS merchantDefaultCategoryName
         FROM transactions
         LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
         LEFT JOIN merchants ON transactions.merchantId = merchants.id
         LEFT JOIN categories ON transactions.categoryId = categories.id
+        LEFT JOIN categories AS default_categories ON merchants.defaultCategoryId = default_categories.id
         WHERE transactions.id = :id
         """
     )
@@ -55,11 +57,13 @@ interface TransactionDao {
         SELECT transactions.*, 
                regex_templates.bankName AS accountName,
                merchants.name AS merchantDisplayName,
-               categories.name AS categoryName
+               categories.name AS categoryName,
+               default_categories.name AS merchantDefaultCategoryName
         FROM transactions
         LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
         LEFT JOIN merchants ON transactions.merchantId = merchants.id
         LEFT JOIN categories ON transactions.categoryId = categories.id
+        LEFT JOIN categories AS default_categories ON merchants.defaultCategoryId = default_categories.id
         ORDER BY transactions.timestamp DESC
         """
     )

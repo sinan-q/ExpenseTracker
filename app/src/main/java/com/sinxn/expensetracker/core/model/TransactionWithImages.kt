@@ -8,6 +8,7 @@ data class TransactionWithImages(
     val accountName: String? = null,
     val merchantDisplayName: String? = null,
     val categoryName: String? = null,
+    val merchantDefaultCategoryName: String? = null,
     @Relation(
         parentColumn = "id",
         entityColumn = "transactionId"

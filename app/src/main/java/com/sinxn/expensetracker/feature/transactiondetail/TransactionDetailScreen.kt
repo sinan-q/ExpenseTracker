@@ -323,7 +323,13 @@ fun TransactionDetailScreen(
                 ) {
                     ListItem(
                         headlineContent = { Text("Category") },
-                        supportingContent = { Text(transactionState!!.categoryName ?: "Uncategorized") },
+                        supportingContent = { 
+                            val displayCategory = transactionState!!.categoryName 
+                                ?: transactionState!!.merchantDefaultCategoryName 
+                                ?: "Uncategorized"
+                            val isSuggested = transactionState!!.categoryName == null && transactionState!!.merchantDefaultCategoryName != null
+                            Text(if (isSuggested) "$displayCategory (Suggested)" else displayCategory)
+                        },
                         leadingContent = {
                             Icon(Icons.Default.Category, contentDescription = null)
                         },

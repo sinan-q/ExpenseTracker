@@ -440,8 +440,11 @@ fun TransactionItem(
                         maxLines = 1
                     )
                     Spacer(modifier = Modifier.height(4.dp))
+                    val displayCategory = transaction.categoryName 
+                        ?: transaction.merchantDefaultCategoryName?.let { "$it*" }
+                    
                     Text(
-                        text = listOfNotNull(transaction.accountName, transaction.categoryName, timeString).joinToString(" • "),
+                        text = listOfNotNull(transaction.accountName, displayCategory, timeString).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1

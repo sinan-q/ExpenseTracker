@@ -7,5 +7,6 @@ data class TransactionWithAccountName(
     @Embedded val transaction: TransactionEntity,
     val accountName: String? = null,
     val merchantDisplayName: String? = null,
-    val categoryName: String? = null
+    val categoryName: String? = null,
+    val merchantDefaultCategoryName: String? = null
 )
