@@ -38,7 +38,9 @@ interface TransactionDao {
                regex_templates.bankName AS accountName,
                merchants.name AS merchantDisplayName,
                categories.name AS categoryName,
-               default_categories.name AS merchantDefaultCategoryName
+               categories.colorHex AS categoryColor,
+               default_categories.name AS merchantDefaultCategoryName,
+               default_categories.colorHex AS merchantDefaultCategoryColor
         FROM transactions
         LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
         LEFT JOIN merchants ON transactions.merchantId = merchants.id
@@ -58,7 +60,9 @@ interface TransactionDao {
                regex_templates.bankName AS accountName,
                merchants.name AS merchantDisplayName,
                categories.name AS categoryName,
-               default_categories.name AS merchantDefaultCategoryName
+               categories.colorHex AS categoryColor,
+               default_categories.name AS merchantDefaultCategoryName,
+               default_categories.colorHex AS merchantDefaultCategoryColor
         FROM transactions
         LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
         LEFT JOIN merchants ON transactions.merchantId = merchants.id

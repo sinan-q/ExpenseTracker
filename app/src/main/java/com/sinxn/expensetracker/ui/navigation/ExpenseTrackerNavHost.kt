@@ -146,6 +146,9 @@ fun ExpenseTrackerNavHost(
                 },
                 onNavigateToSplitManagement = { txnId ->
                     navController.navigate(Screen.SplitManagement.createRoute(txnId))
+                },
+                onNavigateToCategories = {
+                    navController.navigate(Screen.CategoryList.route)
                 }
             )
         }

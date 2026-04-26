@@ -8,5 +8,7 @@ data class TransactionWithAccountName(
     val accountName: String? = null,
     val merchantDisplayName: String? = null,
     val categoryName: String? = null,
-    val merchantDefaultCategoryName: String? = null
+    val categoryColor: String? = null,
+    val merchantDefaultCategoryName: String? = null,
+    val merchantDefaultCategoryColor: String? = null
 )

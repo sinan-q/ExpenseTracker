@@ -7,9 +7,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,14 +30,19 @@ import androidx.compose.material.icons.filled.EditLocationAlt
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Store
-import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.automirrored.filled.CallSplit as CallSplitAutoMirrored
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -78,6 +80,7 @@ fun TransactionDetailScreen(
     transactionId: Long,
     onNavigateBack: () -> Unit,
     onNavigateToSplitManagement: (Long) -> Unit,
+    onNavigateToCategories: () -> Unit,
     viewModel: TransactionDetailViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -316,22 +319,52 @@ fun TransactionDetailScreen(
                 // Category Card
                 val categories by viewModel.allCategories.collectAsStateWithLifecycle()
                 var showCategoryPicker by remember { mutableStateOf(false) }
+                var categorySearchQuery by remember { mutableStateOf("") }
+
+                val filteredCategories = remember(categories, categorySearchQuery) {
+                    if (categorySearchQuery.isBlank()) {
+                        categories
+                    } else {
+                        categories.filter { it.name.contains(categorySearchQuery, ignoreCase = true) }
+                    }
+                }
 
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { showCategoryPicker = true }
                 ) {
+                    val transactionData = transactionState!!
+                    val displayCategory = transactionData.categoryName 
+                        ?: transactionData.merchantDefaultCategoryName 
+                        ?: "Uncategorized"
+                    val categoryColor = transactionData.categoryColor ?: transactionData.merchantDefaultCategoryColor ?: "#9E9E9E"
+                    val parsedColor = try {
+                        Color(android.graphics.Color.parseColor(categoryColor))
+                    } catch (e: Exception) {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    }
+                    val isSuggested = transactionData.categoryName == null && transactionData.merchantDefaultCategoryName != null
+
                     ListItem(
                         headlineContent = { Text("Category") },
                         supportingContent = { 
-                            val displayCategory = transactionState!!.categoryName 
-                                ?: transactionState!!.merchantDefaultCategoryName 
-                                ?: "Uncategorized"
-                            val isSuggested = transactionState!!.categoryName == null && transactionState!!.merchantDefaultCategoryName != null
                             Text(if (isSuggested) "$displayCategory (Suggested)" else displayCategory)
                         },
                         leadingContent = {
-                            Icon(Icons.Default.Category, contentDescription = null)
+                            Surface(
+                                shape = CircleShape,
+                                color = parsedColor.copy(alpha = 0.2f),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Default.Category, 
+                                        contentDescription = null,
+                                        tint = parsedColor,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                         },
                         trailingContent = {
                             Icon(Icons.Default.Edit, contentDescription = "Change category", modifier = Modifier.size(20.dp))
@@ -341,44 +374,98 @@ fun TransactionDetailScreen(
 
                     if (showCategoryPicker) {
                         ModalBottomSheet(
-                            onDismissRequest = { showCategoryPicker = false }
+                            onDismissRequest = { 
+                                showCategoryPicker = false
+                                categorySearchQuery = ""
+                            },
+                            dragHandle = { BottomSheetDefaults.DragHandle() },
+                            containerColor = MaterialTheme.colorScheme.surface,
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(bottom = 32.dp)
+                                    .fillMaxHeight(0.8f)
+                                    .padding(horizontal = 16.dp)
                             ) {
-                                Text(
-                                    "Select Category",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    modifier = Modifier.padding(16.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "Select Category",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    TextButton(onClick = { 
+                                        showCategoryPicker = false
+                                        onNavigateToCategories() 
+                                    }) {
+                                        Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Manage")
+                                    }
+                                }
+                                
+                                Spacer(modifier = Modifier.height(16.dp))
+                                
+                                OutlinedTextField(
+                                    value = categorySearchQuery,
+                                    onValueChange = { categorySearchQuery = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text("Search categories...") },
+                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    trailingIcon = if (categorySearchQuery.isNotEmpty()) {
+                                        {
+                                            IconButton(onClick = { categorySearchQuery = "" }) {
+                                                Icon(Icons.Default.Close, contentDescription = "Clear")
+                                            }
+                                        }
+                                    } else null,
+                                    shape = RoundedCornerShape(12.dp),
+                                    singleLine = true,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                    )
                                 )
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                
+                                Spacer(modifier = Modifier.height(24.dp))
+                                
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(3),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(bottom = 32.dp)
                                 ) {
                                     item {
-                                        FilterChip(
-                                            selected = transaction.categoryId == null,
+                                        CategoryPickerItem(
+                                            name = "None",
+                                            isSelected = transaction.categoryId == null,
                                             onClick = {
                                                 viewModel.setCategory(null)
                                                 showCategoryPicker = false
+                                                categorySearchQuery = ""
                                             },
-                                            label = { Text("None") }
+                                            colorHex = "#9E9E9E",
+                                            icon = Icons.Default.Close
                                         )
                                     }
-                                    items(categories) { category ->
-                                        FilterChip(
-                                            selected = transaction.categoryId == category.id,
+                                    
+                                    items(filteredCategories) { category ->
+                                        CategoryPickerItem(
+                                            name = category.name,
+                                            isSelected = transaction.categoryId == category.id,
                                             onClick = {
                                                 viewModel.setCategory(category.id)
                                                 showCategoryPicker = false
+                                                categorySearchQuery = ""
                                             },
-                                            label = { Text(category.name) }
+                                            colorHex = category.colorHex ?: "#9E9E9E"
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(16.dp))
                             }
                         }
                     }
@@ -952,4 +1039,89 @@ private fun calculateInSampleSize(
     }
 
     return inSampleSize
+}
+
+@Composable
+private fun CategoryPickerItem(
+    name: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    colorHex: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
+) {
+    val parsedColor = try {
+        Color(android.graphics.Color.parseColor(colorHex))
+    } catch (e: Exception) {
+        MaterialTheme.colorScheme.primary
+    }
+
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) parsedColor.copy(alpha = 0.15f) else Color.Transparent,
+        ),
+        border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, parsedColor) else null
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(12.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Surface(
+                    shape = CircleShape,
+                    color = parsedColor,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (icon != null) {
+                            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                        } else {
+                            Text(
+                                text = name.firstOrNull()?.uppercase() ?: "?",
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+                
+                if (isSelected) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 4.dp, y = 4.dp),
+                        border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.surface)
+                    ) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.padding(2.dp)
+                        )
+                    }
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = if (isSelected) parsedColor else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
 }
