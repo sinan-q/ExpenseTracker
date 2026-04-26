@@ -35,7 +35,9 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.sinxn.expensetracker.core.model.TransactionWithAccountName
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -318,8 +320,6 @@ fun TransactionItem(
     onDelete: (com.sinxn.expensetracker.core.model.TransactionEntity) -> Unit
 ) {
     val transactionEntity = transaction.transaction
-    val dateFormat = SimpleDateFormat("HH:mm", LocalLocale.current.platformLocale) // Only time needed now
-    val timeString = dateFormat.format(Date(transactionEntity.timestamp))
     
     val displayName = transaction.merchantDisplayName ?: transactionEntity.rawMerchantName ?: "Unknown"
     // Get first letter of merchant for avatar
@@ -444,7 +444,7 @@ fun TransactionItem(
                         ?: transaction.merchantDefaultCategoryName?.let { "$it*" }
                     
                     Text(
-                        text = listOfNotNull(transaction.accountName, displayCategory, timeString).joinToString(" • "),
+                        text = displayCategory ?: "Uncategorized",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
@@ -453,16 +453,49 @@ fun TransactionItem(
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                // Amount
-                Text(
-                    text = "-Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transactionEntity.amount)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.error
-                )
+                // Amount and Date
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "-Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transactionEntity.amount)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = formatRelativeDateTime(transactionEntity.timestamp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End
+                    )
+                }
             }
         }
     // }
+}
+
+private fun formatRelativeDateTime(timestamp: Long): String {
+    val now = Calendar.getInstance()
+    val time = Calendar.getInstance().apply { timeInMillis = timestamp }
+    
+    val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+    val timeString = timeFormat.format(Date(timestamp))
+    
+    val isToday = now.get(Calendar.YEAR) == time.get(Calendar.YEAR) && 
+                  now.get(Calendar.DAY_OF_YEAR) == time.get(Calendar.DAY_OF_YEAR)
+                  
+    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+    val isYesterday = yesterday.get(Calendar.YEAR) == time.get(Calendar.YEAR) && 
+                      yesterday.get(Calendar.DAY_OF_YEAR) == time.get(Calendar.DAY_OF_YEAR)
+    
+    return when {
+        isToday -> "Today $timeString"
+        isYesterday -> "Yesterday $timeString"
+        else -> {
+            val dateFormat = SimpleDateFormat("d/M/yy", Locale.getDefault())
+            "${dateFormat.format(Date(timestamp))} $timeString"
+        }
+    }
 }
 
 @Composable
