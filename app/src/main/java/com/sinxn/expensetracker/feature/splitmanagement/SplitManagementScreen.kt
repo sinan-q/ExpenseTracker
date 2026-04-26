@@ -43,6 +43,7 @@ import com.sinxn.expensetracker.core.model.ContactEntity
 import com.sinxn.expensetracker.core.model.TransactionSplitEntity
 import java.util.Locale
 import androidx.compose.ui.platform.LocalLocale
+import com.sinxn.expensetracker.core.util.CurrencyUtil
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -237,7 +238,7 @@ private fun SplitSummaryHeader(
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
             )
             Text(
-                text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transactionAmount)}",
+                text = CurrencyUtil.formatWithCurrency(transactionAmount),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -255,7 +256,7 @@ private fun SplitSummaryHeader(
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Remaining", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                     Text(
-                        text = if (isBalanced) "Balanced" else "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", difference)}",
+                        text = if (isBalanced) "Balanced" else CurrencyUtil.formatWithCurrency(difference),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         color = if (isBalanced) MaterialTheme.colorScheme.onPrimaryContainer

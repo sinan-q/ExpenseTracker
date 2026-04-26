@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sinxn.expensetracker.core.model.TransactionImageEntity
 import com.sinxn.expensetracker.core.model.TransactionSplitEntity
 import com.sinxn.expensetracker.core.model.SplitWithContact
+import com.sinxn.expensetracker.core.util.CurrencyUtil
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -279,7 +280,7 @@ fun TransactionDetailScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transaction.amount)}",
+                            text = CurrencyUtil.formatWithCurrency(transaction.amount),
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -749,7 +750,7 @@ private fun SplitPersonChip(
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", splitWithContact.split.amount)}",
+            text = CurrencyUtil.formatWithCurrency(splitWithContact.split.amount),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

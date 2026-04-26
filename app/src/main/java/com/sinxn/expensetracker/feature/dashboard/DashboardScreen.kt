@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.sinxn.expensetracker.core.model.TransactionWithAccountName
+import com.sinxn.expensetracker.core.util.CurrencyUtil
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -270,7 +271,7 @@ fun SummaryCard(total: Double, unreviewedCount: Int) {
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", total)}",
+                    text = CurrencyUtil.formatWithCurrency(total),
                     style = MaterialTheme.typography.displayMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -456,7 +457,7 @@ fun TransactionItem(
                 // Amount and Date
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "-Rs. ${String.format(LocalLocale.current.platformLocale, "%.2f", transactionEntity.amount)}",
+                        text = CurrencyUtil.formatWithCurrency(transactionEntity.amount, "-Rs. "),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error
