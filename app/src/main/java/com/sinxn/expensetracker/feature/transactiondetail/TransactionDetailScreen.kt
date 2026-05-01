@@ -310,7 +310,7 @@ fun TransactionDetailScreen(
                         headlineContent = { transactionState!!.merchantDisplayName ?.let { Text(it)  } },
                         supportingContent = { Text( transaction.rawMerchantName ?: "Unknown Account") },
                         leadingContent = {
-                            Icon(Icons.Default.AccountBalance, contentDescription = null)
+                            Icon(Icons.Default.Store, contentDescription = null)
                         },
                         trailingContent = {
                             Icon(Icons.AutoMirrored.Default.ArrowForwardIos, contentDescription = "Change category", modifier = Modifier.size(20.dp))
@@ -490,7 +490,7 @@ fun TransactionDetailScreen(
 
                 // Split Card
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
+                    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top =if (splits.isNotEmpty()) 4.dp else 16.dp, bottom = 16.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
@@ -631,7 +631,7 @@ fun TransactionDetailScreen(
                             onValueChange = { notesText = it },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 3,
-                            placeholder = { Text("Add details like 'Dinner split 3 ways'") },
+                            placeholder = { Text("Add details") },
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent,
@@ -645,7 +645,7 @@ fun TransactionDetailScreen(
                             onClick = { viewModel.updateNotes(notesText) },
                             modifier = Modifier.align(Alignment.End)
                         ) {
-                            Text("Save Notes")
+                            Text("Save")
                         }
                     }
                 }
