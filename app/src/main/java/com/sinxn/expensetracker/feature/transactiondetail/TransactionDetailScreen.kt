@@ -3,10 +3,12 @@ package com.sinxn.expensetracker.feature.transactiondetail
 import android.graphics.BitmapFactory
 import android.graphics.Bitmap
 import android.net.Uri
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,6 +43,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
@@ -52,6 +57,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -74,6 +80,9 @@ import org.osmdroid.views.overlay.Marker
 import java.text.SimpleDateFormat
 import java.util.*
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.graphics.toColorInt
+import org.osmdroid.views.overlay.Overlay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -284,15 +293,7 @@ fun TransactionDetailScreen(
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Store, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = displayName,
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                        }
+
                         Spacer(modifier = Modifier.height(8.dp))
                         val dateFormat = SimpleDateFormat("MMMM dd, yyyy 'at' hh:mm a", LocalLocale.current.platformLocale)
                         Text(
@@ -301,6 +302,21 @@ fun TransactionDetailScreen(
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
                     }
+                }
+
+                // Merchant Card
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    ListItem(
+                        headlineContent = { transactionState!!.merchantDisplayName ?.let { Text(it)  } },
+                        supportingContent = { Text( transaction.rawMerchantName ?: "Unknown Account") },
+                        leadingContent = {
+                            Icon(Icons.Default.AccountBalance, contentDescription = null)
+                        },
+                        trailingContent = {
+                            Icon(Icons.AutoMirrored.Default.ArrowForwardIos, contentDescription = "Change category", modifier = Modifier.size(20.dp))
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                    )
                 }
 
                 // Account Details Card
@@ -340,7 +356,7 @@ fun TransactionDetailScreen(
                         ?: "Uncategorized"
                     val categoryColor = transactionData.categoryColor ?: transactionData.merchantDefaultCategoryColor ?: "#9E9E9E"
                     val parsedColor = try {
-                        Color(android.graphics.Color.parseColor(categoryColor))
+                        Color(categoryColor.toColorInt())
                     } catch (e: Exception) {
                         MaterialTheme.colorScheme.surfaceVariant
                     }
@@ -738,7 +754,7 @@ private fun SplitPersonChip(
                     modifier = Modifier
                         .size(16.dp)
                         .align(Alignment.BottomEnd)
-                        .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
                 )
             }
         }
@@ -958,9 +974,9 @@ private fun FullscreenMapPicker(
                             }
 
                             // Tap to place/move marker
-                            val mapEventsOverlay = object : org.osmdroid.views.overlay.Overlay() {
+                            val mapEventsOverlay = object : Overlay() {
                                 override fun onSingleTapConfirmed(
-                                    e: android.view.MotionEvent?,
+                                    e: MotionEvent?,
                                     mapView: MapView?
                                 ): Boolean {
                                     if (e == null || mapView == null) return false
@@ -1048,7 +1064,7 @@ private fun CategoryPickerItem(
     isSelected: Boolean,
     onClick: () -> Unit,
     colorHex: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
+    icon: ImageVector? = null
 ) {
     val parsedColor = try {
         Color(android.graphics.Color.parseColor(colorHex))
@@ -1063,7 +1079,7 @@ private fun CategoryPickerItem(
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) parsedColor.copy(alpha = 0.15f) else Color.Transparent,
         ),
-        border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, parsedColor) else null
+        border = if (isSelected) BorderStroke(2.dp, parsedColor) else null
     ) {
         Column(
             modifier = Modifier
