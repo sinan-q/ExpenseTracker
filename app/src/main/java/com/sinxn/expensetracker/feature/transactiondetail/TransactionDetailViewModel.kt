@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -60,34 +63,41 @@ class TransactionDetailViewModel @Inject constructor(
 
     private fun loadTransaction() {
         if (transactionId != -1L) {
+            // 1. Reactive: keep UI state in sync with DB
             viewModelScope.launch {
                 transactionRepository.getTransactionById(transactionId).collect { transaction ->
                     _transactionState.value = transaction
-                    if (transaction == null) return@collect
-                    
-                    // Mark as reviewed if it's the first time
-                    if (!transaction.transaction.isReviewed) {
-                        transactionRepository.updateTransaction(transaction.transaction.copy(isReviewed = true))
-                    }
-                    
+                }
+            }
+
+            // 2. One-shot: side effects that should only run once per screen session
+            viewModelScope.launch {
+                val transaction = transactionRepository.getTransactionById(transactionId)
+                    .filterNotNull()
+                    .first()
+
+                // Mark as reviewed if it's the first time
+                if (!transaction.transaction.isReviewed) {
+                    transactionRepository.updateTransaction(transaction.transaction.copy(isReviewed = true))
+                }
+
+                // Fetch location actively if opened from notification AND 
+                // (the previous attempt failed OR we are within 5 minutes of the transaction)
+                if (fromNotification) {
                     val timeSinceTransaction = System.currentTimeMillis() - transaction.transaction.timestamp
                     val isWithin5Minutes = timeSinceTransaction <= 5 * 60 * 1000
                     val previousAttemptFailed = transaction.transaction.latitude == null
 
-                    // Fetch location actively if opened from notification AND 
-                    // (the previous attempt failed OR we are within 5 mins of the transaction)
-                    if (fromNotification && (previousAttemptFailed || isWithin5Minutes)) {
-                        viewModelScope.launch {
-                            val currentLocation = locationTracker.getCurrentLocation()
-                            if (currentLocation != null) {
-                                transactionRepository.updateTransaction(
-                                    transaction.transaction.copy(
-                                        latitude = currentLocation.latitude,
-                                        longitude = currentLocation.longitude
-                                    )
+                    if (previousAttemptFailed || isWithin5Minutes) {
+                        val currentLocation = locationTracker.getCurrentLocation()
+                        if (currentLocation != null) {
+                            transactionRepository.updateTransaction(
+                                transaction.transaction.copy(
+                                    latitude = currentLocation.latitude,
+                                    longitude = currentLocation.longitude
                                 )
-                                _events.emit("Location updated from current location.")
-                            }
+                            )
+                            _events.emit("Location updated from current location.")
                         }
                     }
                 }
