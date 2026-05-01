@@ -15,4 +15,5 @@
 local.properties
 /app/build/
 /app/release/
+/app/debug/
 .kotlin/errors

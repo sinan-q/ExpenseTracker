@@ -94,14 +94,16 @@ fun PermissionsScreen(
                     ) {
                         Text("Continue", style = MaterialTheme.typography.titleMedium)
                     }
-                } else {
-                    TextButton(
-                        onClick = onPermissionsGrantedOrSkipped,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Skip for now (Features will be limited)")
-                    }
                 }
+                // Hide the skip for now button for now
+//                else {
+//                    TextButton(
+//                        onClick = onPermissionsGrantedOrSkipped,
+//                        modifier = Modifier.fillMaxWidth()
+//                    ) {
+//                        Text("Skip for now (Features will be limited)")
+//                    }
+//                }
             }
         }
     ) { paddingValues ->
@@ -192,7 +194,10 @@ fun PermissionsScreen(
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "To tag transactions that arrive via SMS when the app is closed, you must select \"Allow all the time\" in App Settings.",
+                                    text = "To tag transactions that arrive via SMS when the app is closed, you must select \"Allow all the time\" in App Settings.\n\n" +
+                                            "1. Open App Settings (button below).\n" +
+                                            "2. Tap Permissions -> Location.\n" +
+                                            "3. Select \"Allow all the time\" ",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -203,7 +208,7 @@ fun PermissionsScreen(
                                         containerColor = MaterialTheme.colorScheme.error
                                     )
                                 ) {
-                                    Text("Open Settings")
+                                    Text("Open App Settings")
                                 }
                             }
                         }
@@ -322,7 +327,7 @@ fun RestrictedSettingsGuide(context: Context) {
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "If you sideloaded this app, Android blocks SMS permissions. To fix:\n\n" +
+            text = "Since Android 13, Android blocks SMS permission, you have to manually grant it. To fix:\n\n" +
                     "1. Open App Settings (button below).\n" +
                     "2. Tap the 3 dots (⋮) in the top right corner.\n" +
                     "3. Tap 'Allow restricted settings'.\n" +
