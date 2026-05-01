@@ -91,6 +91,7 @@ fun TransactionDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToSplitManagement: (Long) -> Unit,
     onNavigateToCategories: () -> Unit,
+    onNavigateToMerchant: (Long) -> Unit,
     viewModel: TransactionDetailViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -305,7 +306,9 @@ fun TransactionDetailScreen(
                 }
 
                 // Merchant Card
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable(
+                    onClick = { transaction.merchantId?.let { onNavigateToMerchant(it) } }
+                )) {
                     ListItem(
                         headlineContent = { transactionState!!.merchantDisplayName ?.let { Text(it)  } },
                         supportingContent = { Text( transaction.rawMerchantName ?: "Unknown Account") },

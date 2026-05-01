@@ -149,6 +149,9 @@ fun ExpenseTrackerNavHost(
                 },
                 onNavigateToCategories = {
                     navController.navigate(Screen.CategoryList.route)
+                },
+                onNavigateToMerchant = { merchantId ->
+                    navController.navigate(Screen.MerchantDetail.createRoute(merchantId))
                 }
             )
         }
