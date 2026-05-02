@@ -64,124 +64,135 @@ fun DashboardScreen(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     ) { paddingValues ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues),
+            contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            // Custom Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Expense Tracker",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Your recent expenses",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(
-                    onClick = onNavigateToSettings,
+            item {
+                // Custom Header
+                Row(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.primary)
+                    Column {
+                        Text(
+                            text = "Expense Tracker",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Your recent expenses",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = onNavigateToSettings,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
 
             if (isPermissionMissing) {
-                PermissionBanner(
-                    onGrantClick = { smsPermissionState.launchPermissionRequest() }
-                )
+                item {
+                    PermissionBanner(
+                        onGrantClick = { smsPermissionState.launchPermissionRequest() }
+                    )
+                }
             }
 
-            SummaryCard(total = currentMonthTotal, unreviewedCount = unreviewedCount)
+            item {
+                SummaryCard(total = currentMonthTotal, unreviewedCount = unreviewedCount)
+                Spacer(modifier = Modifier.height(24.dp))
+            }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = viewModel::onSearchQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                placeholder = { Text("Search merchant or account") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear search")
+            item {
+                // Search Bar
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = viewModel::onSearchQueryChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    placeholder = { Text("Search merchant or account") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                    )
                 )
-            )
+            }
 
             // Account Filters
             if (availableAccounts.isNotEmpty()) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item {
-                        FilterChip(
-                            selected = selectedAccount == null,
-                            onClick = { viewModel.onAccountFilterSelect(null) },
-                            label = { Text("All") }
-                        )
-                    }
-                    items(availableAccounts, key = { it }) { account ->
-                        FilterChip(
-                            selected = selectedAccount == account,
-                            onClick = { viewModel.onAccountFilterSelect(account) },
-                            label = { Text(account) }
-                        )
+                item {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        item {
+                            FilterChip(
+                                selected = selectedAccount == null,
+                                onClick = { viewModel.onAccountFilterSelect(null) },
+                                label = { Text("All") }
+                            )
+                        }
+                        items(availableAccounts, key = { it }) { account ->
+                            FilterChip(
+                                selected = selectedAccount == account,
+                                onClick = { viewModel.onAccountFilterSelect(account) },
+                                label = { Text(account) }
+                            )
+                        }
                     }
                 }
             } else {
-                Spacer(modifier = Modifier.height(16.dp))
+                item {
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
 
             if (groupedTransactions.isEmpty()) {
-                EmptyState(isFiltering = searchQuery.isNotEmpty() || selectedAccount != null)
+                item {
+                    EmptyState(isFiltering = searchQuery.isNotEmpty() || selectedAccount != null)
+                }
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    groupedTransactions.forEach { (date, transactions) ->
-                        stickyHeader(key = date) {
-                            Text(
-                                text = date,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f))
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        
-                        items(transactions, key = { it.transaction.id }) { transaction ->
+                groupedTransactions.forEach { (date, transactions) ->
+                    stickyHeader(key = date) {
+                        Text(
+                            text = date,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f))
+                                .padding(vertical = 8.dp, horizontal = 20.dp),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    
+                    items(transactions, key = { it.transaction.id }) { transaction ->
+                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                             TransactionItem(
                                 transaction = transaction,
                                 onClick = { onNavigateToTransactionDetail(transaction.transaction.id) },
@@ -326,7 +337,6 @@ fun TransactionItem(
     // Get first letter of merchant for avatar
     val initial = displayName.firstOrNull()?.uppercase() ?: "?"
 
-    /*
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { dismissValue ->
             when (dismissValue) {
@@ -385,7 +395,6 @@ fun TransactionItem(
             }
         }
     ) {
-    */
         ElevatedCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -472,7 +481,7 @@ fun TransactionItem(
                 }
             }
         }
-    // }
+     }
 }
 
 private fun formatRelativeDateTime(timestamp: Long): String {
