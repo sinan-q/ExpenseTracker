@@ -59,6 +59,9 @@ class MerchantRepository @Inject constructor(
 
     fun getAllMerchants(): Flow<List<MerchantEntity>> = merchantDao.getAllMerchants()
 
+    fun getMerchantsWithCategories(): Flow<List<com.sinxn.expensetracker.core.model.MerchantWithCategory>> = 
+        merchantDao.getMerchantsWithCategories()
+
     fun getTransactionsForMerchant(merchantId: Long): Flow<List<com.sinxn.expensetracker.core.model.TransactionWithAccountName>> = 
         database.transactionDao().getTransactionsByMerchantIdWithAccountNames(merchantId)
 

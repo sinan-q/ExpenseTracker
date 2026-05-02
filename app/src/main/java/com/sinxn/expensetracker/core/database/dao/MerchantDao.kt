@@ -24,6 +24,10 @@ interface MerchantDao {
     @Query("SELECT * FROM merchants ORDER BY name ASC")
     fun getAllMerchants(): Flow<List<MerchantEntity>>
 
+    @androidx.room.Transaction
+    @Query("SELECT * FROM merchants ORDER BY name ASC")
+    fun getMerchantsWithCategories(): Flow<List<com.sinxn.expensetracker.core.model.MerchantWithCategory>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAlias(alias: MerchantAliasEntity)
 
