@@ -73,6 +73,26 @@ interface TransactionDao {
     )
     fun getAllTransactionsWithAccountNames(): Flow<List<TransactionWithAccountName>>
 
+    @Query(
+        """
+        SELECT transactions.*, 
+               regex_templates.bankName AS accountName,
+               merchants.name AS merchantDisplayName,
+               categories.name AS categoryName,
+               categories.colorHex AS categoryColor,
+               default_categories.name AS merchantDefaultCategoryName,
+               default_categories.colorHex AS merchantDefaultCategoryColor
+        FROM transactions
+        LEFT JOIN regex_templates ON transactions.regexTemplateId = regex_templates.id
+        LEFT JOIN merchants ON transactions.merchantId = merchants.id
+        LEFT JOIN categories ON transactions.categoryId = categories.id
+        LEFT JOIN categories AS default_categories ON merchants.defaultCategoryId = default_categories.id
+        WHERE transactions.merchantId = :merchantId
+        ORDER BY transactions.timestamp DESC
+        """
+    )
+    fun getTransactionsByMerchantIdWithAccountNames(merchantId: Long): Flow<List<TransactionWithAccountName>>
+
     @Query("SELECT * FROM transactions WHERE timestamp BETWEEN :start AND :end ORDER BY timestamp DESC")
     fun getTransactionsByDateRange(start: Long, end: Long): Flow<List<TransactionEntity>>
 

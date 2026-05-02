@@ -59,6 +59,9 @@ class MerchantRepository @Inject constructor(
 
     fun getAllMerchants(): Flow<List<MerchantEntity>> = merchantDao.getAllMerchants()
 
+    fun getTransactionsForMerchant(merchantId: Long): Flow<List<com.sinxn.expensetracker.core.model.TransactionWithAccountName>> = 
+        database.transactionDao().getTransactionsByMerchantIdWithAccountNames(merchantId)
+
     suspend fun updateMerchant(merchant: MerchantEntity) = merchantDao.updateMerchant(merchant)
 
     suspend fun getMerchantById(id: Long): MerchantEntity? = merchantDao.getMerchantById(id)
